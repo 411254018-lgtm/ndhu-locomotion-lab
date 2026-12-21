@@ -1912,12 +1912,25 @@
         const groundY = h * 0.80;
         const cx = w * 0.50;
 
-        // 地面
+        // 地面與滾動距離刻度（無縫循環）
         ctx.fillStyle = '#E2E8F0';
         ctx.fillRect(0, groundY, w, h - groundY);
         ctx.strokeStyle = '#0F172A';
         ctx.lineWidth = 2.4;
         ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(w, groundY); ctx.stroke();
+
+        const tickSpacing = 48;
+        const cyclesPerWrap = gait.duty < 0.35 ? 3 : 2;
+        const scrollPx = (phase * tickSpacing * cyclesPerWrap) % tickSpacing;
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1.4;
+        for (let gx = -tickSpacing; gx < w + tickSpacing; gx += tickSpacing) {
+          const xPos = gx - scrollPx;
+          ctx.beginPath();
+          ctx.moveTo(xPos, groundY + 1);
+          ctx.lineTo(xPos - 8, groundY + 12);
+          ctx.stroke();
+        }
 
         const isStance = (limbKey) => {
           const lp = (phase - gait.phases[limbKey] + 1) % 1;
@@ -1941,60 +1954,232 @@
           flightBadge.classList.remove('air');
         }
 
-        // 脊柱屈伸與垂直彈跳
-        const spineWave = Math.sin(phase * Math.PI * 2) * gait.spineAmp;
-        const jumpY = gait.isStotting
-          ? (isAirborne ? Math.sin(((phase - gait.duty) / (1 - gait.duty)) * Math.PI) * 78 : 0)
-          : (isAirborne ? 18 : 0);
+        // 計算後肢與前肢中點相位，使脊柱弓張與實際著地／推進節奏對齊
+        const hindMid = ((gait.phases.lh + gait.phases.rh) * 0.5 + gait.duty * 0.5) % 1;
+        const foreMid = ((gait.phases.lf + gait.phases.rf) * 0.5 + gait.duty * 0.5) % 1;
+        const isAsymmetric = gait.spineAmp >= 0.40;
 
-        const bodyL = gait.bodyStyle === 'small' ? 145 : gait.bodyStyle === 'rabbit' ? 130 : 195;
-        const hipH = gait.bodyStyle === 'small' ? 76 : gait.bodyStyle === 'rabbit' ? 74 : 118;
+        // 脊柱屈伸（正值＝弓背收攏 Flexion；負值＝伸展拉長 Extension）
+        let spineFlex = 0;
+        let bodyPitch = 0;
+        let comBounce = 0;
+        let crouchY = 0;
 
-        const hipX = cx - bodyL * 0.50 - spineWave * 14;
-        const shX = cx + bodyL * 0.50 + spineWave * 14;
-        const hipY = groundY - hipH - jumpY;
-        const shY = groundY - hipH - jumpY;
+        if (gait.isStotting) {
+          // 高跳步：著地期深蹲蓄能，騰空期拋物線高跳＋微弓背
+          if (phase < gait.duty) {
+            const sp = phase / gait.duty;
+            crouchY = Math.sin(sp * Math.PI) * 18;
+            spineFlex = -Math.sin(sp * Math.PI) * 0.18;
+            bodyPitch = 0.05 * Math.sin(sp * Math.PI);
+          } else {
+            const ap = (phase - gait.duty) / (1 - gait.duty);
+            comBounce = Math.sin(ap * Math.PI) * 82;
+            spineFlex = Math.sin(ap * Math.PI) * 0.28;
+            bodyPitch = Math.cos(ap * Math.PI) * 0.12;
+          }
+        } else if (isAsymmetric) {
+          // 不對稱步態（Canter / Gallop / Bound / Half-bound）：
+          // 後肢著地推進後進入伸展騰空，前肢著地後後肢前擺進入弓背收攏
+          const gatherPhase = (foreMid + 0.18) % 1;
+          const theta = (phase - gatherPhase) * Math.PI * 2;
+          spineFlex = Math.cos(theta) * gait.spineAmp;
+          bodyPitch = Math.sin((phase - hindMid) * Math.PI * 2) * (0.09 + gait.spineAmp * 0.08);
+          comBounce = (isAirborne ? 16 : 0) + Math.max(0, -Math.cos(theta)) * (8 + gait.spineAmp * 8);
+        } else {
+          // 對稱步態（Walk / Trot / Pace / Amble）：雙頻重心微幅起伏＋輕微脊柱波浪
+          spineFlex = Math.sin(phase * Math.PI * 4) * gait.spineAmp;
+          bodyPitch = Math.sin(phase * Math.PI * 4 + 0.6) * 0.025;
+          comBounce = Math.abs(Math.sin(phase * Math.PI * 2)) * (gait.duty < 0.5 ? 10 : 4);
+        }
 
-        // 脊柱矢狀面上下弓張
+        // 溜步（Pace）同側橫向搖晃模擬
+        const swayOffset = gait.sway ? Math.sin(phase * Math.PI * 2) * 5.5 : 0;
+
+        const baseBodyL = gait.bodyStyle === 'small' ? 145 : gait.bodyStyle === 'rabbit' ? 132 : gait.bodyStyle === 'cheetah' ? 205 : 195;
+        const hipH = gait.bodyStyle === 'small' ? 76 : gait.bodyStyle === 'rabbit' ? 74 : gait.bodyStyle === 'tall' ? 126 : 118;
+
+        // 脊柱弓張時骨盆與肩胛距離縮短，伸展時拉長
+        const lengthDelta = spineFlex * 24;
+        const effBodyL = baseBodyL - lengthDelta;
+        const centerY = groundY - hipH - comBounce + crouchY;
+
+        const hipX = cx - effBodyL * 0.50;
+        const shX = cx + effBodyL * 0.50;
+        const hipY = centerY + Math.sin(bodyPitch) * (effBodyL * 0.35) + swayOffset * 0.35;
+        const shY = centerY - Math.sin(bodyPitch) * (effBodyL * 0.35) - swayOffset * 0.35;
+
+        // 地面投影陰影（騰空時縮小變淡）
+        const shadowScale = Math.max(0.55, 1 - comBounce / 140);
         ctx.save();
+        ctx.fillStyle = `rgba(15, 23, 42, ${(0.14 * shadowScale).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(cx, groundY + 4, (effBodyL * 0.56) * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 計算脊柱貝茲控制點與多節脊椎取樣
+        const ctrlX = (hipX + shX) * 0.5;
+        const ctrlY = (hipY + shY) * 0.5 - spineFlex * 44;
+        const evalSpine = (t) => {
+          const mt = 1 - t;
+          return {
+            x: mt * mt * hipX + 2 * mt * t * ctrlX + t * t * shX,
+            y: mt * mt * hipY + 2 * mt * t * ctrlY + t * t * shY
+          };
+        };
+
+        // 畫骨盆、胸廓輪廓、關節化脊椎骨、尾巴與頭頸
+        ctx.save();
+        // 骨盆輪廓
+        ctx.fillStyle = 'rgba(51, 65, 85, 0.14)';
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(hipX + 8, hipY + 4, 22, 13, bodyPitch - 0.15, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        // 胸廓／肋骨輪廓
+        const thoraxPt = evalSpine(0.74);
+        ctx.beginPath();
+        ctx.ellipse(thoraxPt.x, thoraxPt.y + 11, 34, 21, -bodyPitch + 0.08, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        // 動態尾巴（5 節點波浪延遲）
+        const tailBaseX = hipX - 4;
+        const tailBaseY = hipY - 2;
+        const tailLen = gait.bodyStyle === 'cheetah' ? 76 : gait.bodyStyle === 'rabbit' ? 20 : 52;
         ctx.strokeStyle = C.axial;
-        ctx.lineWidth = 9;
+        ctx.lineWidth = gait.bodyStyle === 'rabbit' ? 7 : 4.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(tailBaseX, tailBaseY);
+        const tailSegs = gait.bodyStyle === 'rabbit' ? 2 : 5;
+        for (let i = 1; i <= tailSegs; i++) {
+          const tt = i / tailSegs;
+          const tailLag = Math.sin((phase - tt * 0.22) * Math.PI * 2) * (6 + gait.spineAmp * 16) * tt;
+          const txPt = tailBaseX - tt * tailLen;
+          const tyPt = tailBaseY + tt * (gait.bodyStyle === 'cheetah' ? 8 : 16) - spineFlex * 12 * tt + tailLag;
+          ctx.lineTo(txPt, tyPt);
+        }
+        ctx.stroke();
+
+        // 脊椎主軸線
+        ctx.strokeStyle = C.axial;
+        ctx.lineWidth = 7.5;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(hipX, hipY);
-        ctx.quadraticCurveTo(cx, (hipY + shY) / 2 - spineWave * 28, shX, shY);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, shX, shY);
         ctx.stroke();
-        // 頭
+
+        // 逐節脊椎骨節與棘突（讓脊椎彎曲可視化）
+        const vertCount = 9;
+        for (let i = 0; i <= vertCount; i++) {
+          const t = i / vertCount;
+          const pt = evalSpine(t);
+          const ptNext = evalSpine(Math.min(1, t + 0.02));
+          const ptPrev = evalSpine(Math.max(0, t - 0.02));
+          const tx = ptNext.x - ptPrev.x;
+          const ty = ptNext.y - ptPrev.y;
+          const tLen = Math.hypot(tx, ty) || 1;
+          const nx = ty / tLen;
+          const ny = -tx / tLen; // 法向量朝背側上方
+
+          // 棘突小刻度
+          ctx.strokeStyle = '#64748B';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(pt.x, pt.y);
+          ctx.lineTo(pt.x + nx * 8, pt.y + ny * 8);
+          ctx.stroke();
+
+          // 椎體關節點
+          ctx.fillStyle = '#F8FAFC';
+          ctx.strokeStyle = C.axial;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+        }
+
+        // 頸部與頭部（與身體俯仰形成穩定代償）
+        const neckLen = gait.bodyStyle === 'tall' ? 48 : 30;
+        const headBob = -bodyPitch * 0.5 + Math.sin(phase * Math.PI * 2) * (isAsymmetric ? 0.08 : 0.03);
+        const headX = shX + neckLen * 0.78;
+        const headY = shY - neckLen * 0.65 + headBob * 18;
+
+        ctx.strokeStyle = C.axial;
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(shX, shY);
+        ctx.quadraticCurveTo(shX + neckLen * 0.35, shY - neckLen * 0.45, headX, headY);
+        ctx.stroke();
+
         ctx.fillStyle = 'rgba(51,65,85,0.22)';
         ctx.strokeStyle = C.axial;
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.ellipse(shX + 28, shY - 22, 20, 12, 0.2, 0, Math.PI * 2);
+        ctx.ellipse(headX + 10, headY - 2, 18, 10.5, 0.16 + headBob, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
         ctx.restore();
 
-        // 畫四肢
+        // 畫四肢（依步態動態調整步幅與足部離地高度）
+        const stride = gait.isStotting ? 24 : (gait.duty < 0.32 ? 98 : gait.duty < 0.50 ? 84 : 68);
+        const swingLift = gait.isStotting ? 16 : (gait.duty < 0.35 ? 42 : 32);
+
         const drawLimb = (key, isFront, rootX, rootY, color, alpha) => {
           const st = isStance(key);
-          const stride = 72;
-          let fx, fy;
+          let fx, fy, footAngle = 0;
           if (st.stance) {
             const p = st.lp / gait.duty;
             fx = rootX + (0.5 - p) * stride;
-            fy = groundY - jumpY * (gait.isStotting ? 1 : 0);
+            fy = groundY - crouchY * 0.15;
+            footAngle = 0;
           } else {
             const p = (st.lp - gait.duty) / (1 - gait.duty);
             fx = rootX + (-0.5 + p) * stride;
-            fy = groundY - Math.sin(p * Math.PI) * 34 - jumpY;
+            fy = groundY - Math.sin(p * Math.PI) * swingLift - comBounce * (gait.isStotting ? 0.95 : 0.45);
+            footAngle = Math.sin(p * Math.PI) * (isFront ? 0.45 : -0.45);
           }
+
+          // 高跳步騰空期：四肢伸直下垂
+          if (gait.isStotting && isAirborne) {
+            fx = rootX + (isFront ? 10 : -10);
+            fy = rootY + hipH * 0.96;
+          }
+
           const L1 = hipH * 0.55;
           const L2 = hipH * 0.58;
           const mid = solveIK(rootX, rootY, fx, fy, L1, L2, isFront ? -1 : +1);
           drawBone(ctx, rootX, rootY, mid.x, mid.y, color, 8, alpha);
           drawBone(ctx, mid.x, mid.y, fx, fy, color, 6.5, alpha);
+
+          // 遠端掌部／蹄部短節
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 4.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(fx, fy);
+          ctx.lineTo(fx + Math.cos(footAngle) * 11, fy + Math.sin(footAngle) * 11);
+          ctx.stroke();
+          ctx.restore();
+
           drawJoint(ctx, rootX, rootY, 4, '#fff', color, alpha);
           drawJoint(ctx, mid.x, mid.y, 4, '#fff', color, alpha);
+
+          // 著地反作用力接觸光環
           if (st.stance && !isAirborne) {
+            ctx.save();
+            ctx.globalAlpha = alpha * 0.85;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(fx + 4, groundY + 1, 10, 3.2, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
             drawJoint(ctx, fx, groundY, 5, color, '#fff', alpha);
           }
         };
@@ -2006,7 +2191,7 @@
         drawLimb('lh', false, hipX, hipY, C.lh, 1);
         drawLimb('lf', true, shX, shY, C.lf, 1);
 
-        // 右上角四色標籤
+        // 左上角四色標籤與脊椎動態狀態
         const tags = [
           { k: 'LH 左後', c: C.lh }, { k: 'RH 右後', c: C.rh },
           { k: 'LF 左前', c: C.lf }, { k: 'RF 右前', c: C.rf }
@@ -2020,6 +2205,30 @@
           ctx.fillText(tg.k, tx + 14, 23);
           tx += 76;
         });
+
+        // 脊椎狀態標籤（右側）
+        let spineStatus = '脊柱：平穩微動';
+        let spineStatusColor = '#475569';
+        if (gait.sway) {
+          spineStatus = Math.abs(swayOffset) > 2.5 ? '軀幹：同側橫向微晃' : '脊柱：對稱轉換';
+          spineStatusColor = '#0284C7';
+        } else if (isAsymmetric || gait.isStotting) {
+          if (spineFlex > 0.16) {
+            spineStatus = '脊柱：弓背收攏蓄能（Flexion）';
+            spineStatusColor = '#D97706';
+          } else if (spineFlex < -0.16) {
+            spineStatus = '脊柱：伸展拉長推進（Extension）';
+            spineStatusColor = '#0D9488';
+          } else {
+            spineStatus = '脊柱：過渡轉換期';
+          }
+        }
+        ctx.save();
+        ctx.textAlign = 'right';
+        ctx.fillStyle = spineStatusColor;
+        ctx.font = '700 11.5px "Microsoft JhengHei", sans-serif';
+        ctx.fillText(spineStatus, w - 14, 23);
+        ctx.restore();
 
         // 記錄足跡滾動歷史
         if (Math.abs(phase - appState.lastTrackPhase) > 0.02 || appState.lastTrackPhase > phase) {
