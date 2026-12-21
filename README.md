@@ -17,4 +17,5 @@
 
 ## 公開 Demo 網址
 
-- 部署中（待 GitHub Pages 啟用並驗證後更新）
+- 短網址（`index.html`）：https://411254018-lgtm.github.io/ndhu-locomotion-lab/
+- 完整檔名網址：https://411254018-lgtm.github.io/ndhu-locomotion-lab/terrestrial_mammal_locomotion_lab.html
