@@ -1,0 +1,2882 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>陸生哺乳類移動力學全圖譜 | Terrestrial Mammal Locomotion Lab</title>
+  <style>
+    /* ==========================================================================
+       設計系統：生物力學實驗室 / 工程圖譜風格 (零外部依賴)
+       ========================================================================== */
+    :root {
+      --bg-page: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --text-primary: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #64748B;
+      --border: #CBD5E1;
+      --border-light: #E2E8F0;
+
+      /* 全域骨骼同源統一色碼 */
+      --bone-axial: #334155;      /* 脊柱/骨盆/肩胛骨 */
+      --bone-stylo: #1D4ED8;      /* 肱骨/股骨 (Humerus / Femur) */
+      --bone-zeugo: #0D9488;      /* 橈尺骨/脛腓骨 (Radius-Ulna / Tibia-Fibula) */
+      --bone-meta: #D97706;       /* 腕/跗骨與掌/蹠骨 (Carpals-Metacarpals / Tarsals-Metatarsals) */
+      --bone-acro: #E11D48;       /* 指骨/趾骨 (Phalanges) */
+      --bone-spec: #7C3AED;       /* 特殊結構 (蹄/脂肪墊/肉墊/翼膜/爪) */
+
+      /* 四肢識別色碼 (步態圖與足跡圖用) */
+      --limb-lh: #2563EB;         /* 左後 LH */
+      --limb-rh: #0D9488;         /* 右後 RH */
+      --limb-lf: #D97706;         /* 左前 LF */
+      --limb-rf: #E11D48;         /* 右前 RF */
+
+      --accent: #0F172A;
+      --accent-teal: #0D9488;
+      --danger: #DC2626;
+      --warn: #D97706;
+      --radius: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      font-size: 13.5px;
+      /* 淡灰工程方格背景 */
+      background-image:
+        linear-gradient(to right, rgba(203, 213, 225, 0.28) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(203, 213, 225, 0.28) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    .app {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 12px 16px 40px;
+    }
+
+    /* ==========================================================================
+       頂部固定標題與 4 大分頁導覽列
+       ========================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .topbar-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .topbar h1 {
+      font-size: 1.24rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: var(--text-primary);
+    }
+
+    .topbar .subtitle {
+      font-size: 0.79rem;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .badge-offline {
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: #E2E8F0;
+      color: #0F172A;
+      padding: 3px 9px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-top: 1px solid var(--border-light);
+      padding-top: 9px;
+    }
+
+    .nav-tab {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .nav-tab:hover {
+      border-color: var(--text-primary);
+      color: var(--text-primary);
+    }
+
+    .nav-tab.active {
+      background: var(--text-primary);
+      border-color: var(--text-primary);
+      color: #FFFFFF;
+    }
+
+    /* 全域骨骼同源統一色碼圖例 */
+    .legend-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 7px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      box-shadow: var(--shadow);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 6px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* ==========================================================================
+       通用卡片與元件
+       ========================================================================== */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 9px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--text-primary);
+      color: var(--text-primary);
+    }
+
+    .btn.active {
+      background: #0F172A;
+      border-color: #0F172A;
+      color: #FFFFFF;
+    }
+
+    .btn-teal.active {
+      background: #0D9488;
+      border-color: #0D9488;
+      color: #FFFFFF;
+    }
+
+    .btn-primary {
+      background: #0F172A;
+      border-color: #0F172A;
+      color: #FFFFFF;
+    }
+
+    .btn-sm {
+      padding: 3px 8px;
+      font-size: 0.74rem;
+    }
+
+    select.lab-select, input.lab-input {
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #FFFFFF;
+      color: var(--text-primary);
+    }
+
+    /* 控制列 */
+    .controls-bar {
+      padding: 10px 14px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slider-grp {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex: 1;
+      min-width: 185px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .slider-grp input[type="range"] {
+      flex: 1;
+      accent-color: #0F172A;
+      cursor: pointer;
+    }
+
+    .val-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 4px;
+      min-width: 58px;
+      text-align: center;
+      color: var(--text-primary);
+    }
+
+    .chk-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chk-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .chk-pill input { accent-color: #0D9488; }
+
+    /* ==========================================================================
+       分頁 1：足部著地姿勢佈局
+       ========================================================================== */
+    .p1-grid {
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .canvas-stage {
+      width: 100%;
+      height: 450px;
+      position: relative;
+      background: #FFFFFF;
+    }
+
+    .canvas-stage canvas,
+    .compare-stage canvas,
+    .gait-stage canvas,
+    .track-stage canvas,
+    .hilde-stage canvas,
+    .spine-stage canvas,
+    .spec-stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .compare-stage {
+      width: 100%;
+      height: 370px;
+      background: #FFFFFF;
+    }
+
+    .info-panel {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .info-panel h2 {
+      font-size: 1.04rem;
+      font-weight: 800;
+    }
+
+    .info-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .kv-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 7px 9px;
+    }
+
+    .kv-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .kv-val {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .note-block {
+      background: #F8FAFC;
+      border-left: 3px solid var(--text-primary);
+      padding: 8px 10px;
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+      border-radius: 0 5px 5px 0;
+    }
+
+    .note-block.warn {
+      background: #FFFBEB;
+      border-left-color: #D97706;
+      color: #78350F;
+    }
+
+    .ratio-bar {
+      display: flex;
+      height: 18px;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-top: 5px;
+    }
+
+    .ratio-seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 0.68rem;
+      font-weight: 700;
+      font-family: ui-monospace, monospace;
+      overflow: hidden;
+    }
+
+    /* ==========================================================================
+       分頁 2：四足步態協調佈局
+       ========================================================================== */
+    .gait-stage {
+      width: 100%;
+      height: 310px;
+      background: #FFFFFF;
+    }
+
+    .gait-bottom-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .track-stage {
+      width: 100%;
+      height: 195px;
+      background: #FFFFFF;
+    }
+
+    .hilde-stage {
+      width: 100%;
+      height: 195px;
+      background: #FFFFFF;
+    }
+
+    .spine-stage {
+      width: 100%;
+      height: 205px;
+      background: #FFFFFF;
+    }
+
+    .gait-metrics {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+    }
+
+    .metric-chip {
+      background: #FFFFFF;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 6px 9px;
+      text-align: center;
+    }
+
+    .metric-chip .ml {
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .metric-chip .mv {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 1px;
+    }
+
+    .flight-badge {
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: #F1F5F9;
+      color: #334155;
+    }
+
+    .flight-badge.air {
+      background: #FEE2E2;
+      border-color: #FCA5A5;
+      color: #991B1B;
+    }
+
+    /* ==========================================================================
+       分頁 3：特化生態位佈局
+       ========================================================================== */
+    .p3-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .spec-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px;
+      max-height: 670px;
+      overflow-y: auto;
+    }
+
+    .spec-group-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      padding: 6px 6px 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .spec-item-btn {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      background: #FFFFFF;
+      color: var(--text-primary);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.12s ease;
+    }
+
+    .spec-item-btn:hover {
+      border-color: var(--text-primary);
+      background: var(--bg-subtle);
+    }
+
+    .spec-item-btn.active {
+      background: #0F172A;
+      border-color: #0F172A;
+      color: #FFFFFF;
+    }
+
+    .spec-item-btn .st {
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: block;
+    }
+
+    .spec-item-btn .ss {
+      font-size: 0.72rem;
+      opacity: 0.8;
+      display: block;
+      margin-top: 1px;
+    }
+
+    .spec-stage {
+      width: 100%;
+      height: 410px;
+      background: #FFFFFF;
+    }
+
+    /* ==========================================================================
+       分頁 4：台灣物種對照表與量化總表
+       ========================================================================== */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table.lab-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      text-align: left;
+    }
+
+    table.lab-table th {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-weight: 800;
+      padding: 9px 10px;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.lab-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: middle;
+    }
+
+    table.lab-table tbody tr:hover {
+      background: #F8FAFC;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: #E2E8F0;
+      color: #1E293B;
+      margin-right: 3px;
+      white-space: nowrap;
+    }
+
+    .ratio-chart-row {
+      display: grid;
+      grid-template-columns: 155px 1fr 145px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 0.79rem;
+    }
+
+    .myths-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 12px 14px;
+    }
+
+    .myth-card {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-top: 3px solid #0F172A;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 0.79rem;
+    }
+
+    .myth-card h4 {
+      font-size: 0.84rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: var(--text-primary);
+    }
+
+    @media (max-width: 1120px) {
+      .p1-grid, .compare-grid, .gait-bottom-grid, .p3-grid {
+        grid-template-columns: 1fr;
+      }
+      .gait-metrics {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .myths-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .myths-grid { grid-template-columns: 1fr; }
+      .ratio-chart-row { grid-template-columns: 110px 1fr 100px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 頂部固定標題與 4 大分頁導覽列 -->
+    <header class="topbar">
+      <div class="topbar-head">
+        <div>
+          <h1>陸生哺乳類移動力學全圖譜（Terrestrial Mammal Locomotion Lab）</h1>
+          <p class="subtitle">姿勢解剖學（9 模型＋雙物種對照）・四足步態協調（9 步態＋Hildebrand＋脊椎力學）・特化生態位（10 物理情境）・台灣本土物種對照與量化總表</p>
+        </div>
+        <span class="badge-offline mono">零外部依賴 · HTML5 Canvas 2D · 2-Bone IK</span>
+      </div>
+      <nav class="nav-tabs" role="tablist">
+        <button type="button" class="nav-tab active" data-tab="posture">一、足部著地姿勢（8 種解剖模型 / 9 選項）</button>
+        <button type="button" class="nav-tab" data-tab="gait">二、四足步態協調（9 種步態＋脊椎力學）</button>
+        <button type="button" class="nav-tab" data-tab="special">三、特化生態位（10 種非典型移動）</button>
+        <button type="button" class="nav-tab" data-tab="taiwan">四、台灣物種對照與量化總表</button>
+      </nav>
+    </header>
+
+    <!-- 全域骨骼同源統一色碼圖例 -->
+    <div class="legend-bar" aria-label="全域骨骼同源統一色碼圖例">
+      <span>同源骨骼統一色碼：</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--bone-stylo);"></span>肱骨 / 股骨（Humerus / Femur）</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--bone-zeugo);"></span>橈尺骨 / 脛腓骨（Radius-Ulna / Tibia-Fibula）</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--bone-meta);"></span>腕跗骨與掌蹠骨（Metacarpals / Metatarsals）</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--bone-acro);"></span>指骨 / 趾骨（Phalanges）</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--bone-spec);"></span>特殊結構（蹄 / 脂肪墊 / 肉墊 / 翼膜 / 爪）</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--bone-axial);"></span>脊柱 / 骨盆 / 肩胛骨</span>
+    </div>
+
+    <!-- ========================================================================
+         分頁 1：足部著地姿勢（8 種解剖模型，9 個獨立選項）
+         ======================================================================== -->
+    <section id="tab-posture" class="tab-panel active">
+      <div class="strip" style="justify-content:space-between;">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <button type="button" class="btn active" id="btnModeSingle">單物種詳解模式</button>
+          <button type="button" class="btn" id="btnModeCompare">雙物種並列對照模式（預設：人類 vs 台灣黑熊）</button>
+        </div>
+        <div id="compareScaleWrap" style="display:none;align-items:center;gap:6px;">
+          <span style="font-size:0.78rem;font-weight:700;color:var(--text-secondary);">對照比例尺：</span>
+          <button type="button" class="btn btn-teal active" id="btnScaleHip">固定髖高</button>
+          <button type="button" class="btn btn-teal" id="btnScaleLen">固定總肢長</button>
+        </div>
+      </div>
+
+      <!-- 單物種選項列 -->
+      <div class="strip" id="p1SpeciesStrip"></div>
+
+      <!-- 單物種詳解視圖 -->
+      <div id="p1SingleView" class="p1-grid">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" id="p1StageTitle">載入中...</span>
+            <div id="p1SubToggleWrap" style="display:flex;gap:6px;"></div>
+          </div>
+          <div class="canvas-stage" id="p1CanvasWrap">
+            <canvas id="p1Canvas"></canvas>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-row">
+              <button type="button" class="btn btn-primary" id="p1BtnPlay">暫停</button>
+              <button type="button" class="btn" id="p1BtnStep">逐格 +5%</button>
+              <div class="slider-grp">
+                <label for="p1Phase">相位</label>
+                <input type="range" id="p1Phase" min="0" max="100" step="1" value="0" />
+                <span class="val-box" id="p1PhaseVal">0%</span>
+              </div>
+              <div class="slider-grp">
+                <label for="p1Speed">速度</label>
+                <input type="range" id="p1Speed" min="0.1" max="2.5" step="0.1" value="0.8" />
+                <span class="val-box" id="p1SpeedVal">0.8x</span>
+              </div>
+            </div>
+            <div class="chk-row">
+              <label class="chk-pill"><input type="checkbox" id="chkHomology" checked /> 骨骼同源色碼</label>
+              <label class="chk-pill"><input type="checkbox" id="chkLabels" checked /> 關節中文解剖標籤（真膝/真腳跟/真肘/真腕）</label>
+              <label class="chk-pill"><input type="checkbox" id="chkGRF" checked /> 地面反作用力箭頭</label>
+              <label class="chk-pill"><input type="checkbox" id="chkCoM" checked /> 重心 CoM 軌跡</label>
+              <label class="chk-pill"><input type="checkbox" id="chkBody" checked /> 半透明肌肉/體廓</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側解剖資訊面板 -->
+        <aside class="card info-panel" id="p1InfoPanel"></aside>
+      </div>
+
+      <!-- 雙物種並列對照視圖 -->
+      <div id="p1CompareView" style="display:none;">
+        <div class="compare-grid">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">對照 A</span>
+              <select id="cmpSelectA" class="lab-select"></select>
+            </div>
+            <div class="compare-stage" id="cmpWrapA"><canvas id="cmpCanvasA"></canvas></div>
+            <div id="cmpMetaA" style="padding:8px 12px;font-size:0.78rem;background:var(--bg-subtle);border-top:1px solid var(--border-light);"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">對照 B</span>
+              <select id="cmpSelectB" class="lab-select"></select>
+            </div>
+            <div class="compare-stage" id="cmpWrapB"><canvas id="cmpCanvasB"></canvas></div>
+            <div id="cmpMetaB" style="padding:8px 12px;font-size:0.78rem;background:var(--bg-subtle);border-top:1px solid var(--border-light);"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:10px;">
+          <div class="controls-bar" style="border-top:none;">
+            <div class="ctrl-row">
+              <button type="button" class="btn btn-primary" id="cmpBtnPlay">暫停</button>
+              <button type="button" class="btn" id="cmpBtnStep">同步 +5%</button>
+              <div class="slider-grp">
+                <label for="cmpPhase">同步相位</label>
+                <input type="range" id="cmpPhase" min="0" max="100" step="1" value="0" />
+                <span class="val-box" id="cmpPhaseVal">0%</span>
+              </div>
+              <div class="slider-grp">
+                <label for="cmpSpeed">速度</label>
+                <input type="range" id="cmpSpeed" min="0.1" max="2.5" step="0.1" value="0.8" />
+                <span class="val-box" id="cmpSpeedVal">0.8x</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         分頁 2：四足步態協調（9 種步態＋Hildebrand＋脊椎力學）
+         ======================================================================== -->
+    <section id="tab-gait" class="tab-panel">
+      <div class="strip" id="gaitSelectorStrip"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="card-title" id="gaitTitle">行走 Walk</span>
+            <span class="flight-badge" id="flightBadge">無騰空期</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div id="gaitSubWrap" style="display:flex;gap:5px;"></div>
+            <label class="chk-pill"><input type="checkbox" id="chkSpineCmp" /> 顯示哺乳類 vs 爬行類脊椎力學對照</label>
+          </div>
+        </div>
+
+        <!-- 視圖 1：主側面動態骨骼視圖 -->
+        <div class="gait-stage" id="gaitCanvasWrap">
+          <canvas id="gaitCanvas"></canvas>
+        </div>
+
+        <!-- 即時指標列 -->
+        <div class="gait-metrics">
+          <div class="metric-chip"><div class="ml">拍數（Beats）</div><div class="mv mono" id="gmBeats">4 拍</div></div>
+          <div class="metric-chip"><div class="ml">對稱性</div><div class="mv" id="gmSym">對稱</div></div>
+          <div class="metric-chip"><div class="ml">支撐係數（Duty Factor）</div><div class="mv mono" id="gmDuty">75%</div></div>
+          <div class="metric-chip"><div class="ml">平均著地腳數</div><div class="mv mono" id="gmAvgFeet">3.00</div></div>
+          <div class="metric-chip"><div class="ml">騰空期類型</div><div class="mv" id="gmFlight">無騰空</div></div>
+        </div>
+
+        <!-- 控制列 -->
+        <div class="controls-bar">
+          <div class="ctrl-row">
+            <button type="button" class="btn btn-primary" id="gaitBtnPlay">暫停</button>
+            <button type="button" class="btn" id="gaitBtnStep">逐格 +5%</button>
+            <div class="slider-grp">
+              <label for="gaitPhase">相位</label>
+              <input type="range" id="gaitPhase" min="0" max="100" step="1" value="0" />
+              <span class="val-box" id="gaitPhaseVal">0%</span>
+            </div>
+            <div class="slider-grp">
+              <label for="gaitSpeed">速度</label>
+              <input type="range" id="gaitSpeed" min="0.1" max="2.5" step="0.1" value="0.9" />
+              <span class="val-box" id="gaitSpeedVal">0.9x</span>
+            </div>
+          </div>
+          <div id="gaitNoteBar" style="font-size:0.79rem;color:var(--text-secondary);"></div>
+        </div>
+      </div>
+
+      <!-- 視圖 2 & 視圖 3：俯視足跡滾動節奏圖 + Hildebrand 甘特圖 -->
+      <div class="gait-bottom-grid">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">俯視足跡滾動節奏圖（Footfall Track）</span>
+            <span style="font-size:0.74rem;color:var(--text-muted);">由右向左即時滾動</span>
+          </div>
+          <div class="track-stage" id="trackCanvasWrap"><canvas id="trackCanvas"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Hildebrand 步態著地相位甘特圖（Gait Diagram）</span>
+            <span style="font-size:0.74rem;color:var(--text-muted);">實心：支撐期 Stance｜空白：擺動期 Swing</span>
+          </div>
+          <div class="hilde-stage" id="hildeCanvasWrap"><canvas id="hildeCanvas"></canvas></div>
+        </div>
+      </div>
+
+      <!-- 視圖 4：脊椎力學對照開關面板 -->
+      <div class="card" id="spineCmpCard" style="display:none;margin-top:12px;">
+        <div class="card-header">
+          <span class="card-title">脊椎力學對照：哺乳類（矢狀面上下屈伸） vs 爬行類／魚類（水平面左右 S 型擺動）</span>
+          <span style="font-size:0.74rem;color:var(--text-muted);">Carrier's Constraint 呼吸受限對照</span>
+        </div>
+        <div class="spine-stage" id="spineCanvasWrap"><canvas id="spineCanvas"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         分頁 3：特化生態位（10 種非典型陸地移動）
+         ======================================================================== -->
+    <section id="tab-special" class="tab-panel">
+      <div class="p3-grid">
+        <aside class="card">
+          <div class="card-header"><span class="card-title">10 種非典型特化移動</span></div>
+          <div class="spec-list" id="specList"></div>
+        </aside>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" id="specTitle">專性直立雙足行走</span>
+            <div id="specSubWrap" style="display:flex;gap:5px;"></div>
+          </div>
+          <div class="spec-stage" id="specCanvasWrap">
+            <canvas id="specCanvas"></canvas>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-row">
+              <button type="button" class="btn btn-primary" id="specBtnPlay">暫停</button>
+              <button type="button" class="btn" id="specBtnStep">逐格 +5%</button>
+              <div class="slider-grp">
+                <label for="specPhase">相位</label>
+                <input type="range" id="specPhase" min="0" max="100" step="1" value="0" />
+                <span class="val-box" id="specPhaseVal">0%</span>
+              </div>
+              <div class="slider-grp">
+                <label for="specSpeed">速度</label>
+                <input type="range" id="specSpeed" min="0.1" max="2.5" step="0.1" value="0.9" />
+                <span class="val-box" id="specSpeedVal">0.9x</span>
+              </div>
+            </div>
+          </div>
+          <div id="specDescPanel" style="padding:12px 14px;font-size:0.81rem;color:var(--text-secondary);border-top:1px solid var(--border-light);background:#FFFFFF;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         分頁 4：台灣本土陸生哺乳類對照表與量化總表
+         ======================================================================== -->
+    <section id="tab-taiwan" class="tab-panel">
+      <!-- 1. 台灣物種對照表 -->
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-header">
+          <span class="card-title">台灣本土陸生哺乳類移動方式對照表（13 種精確分類）</span>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <input type="text" id="twSearch" class="lab-input" placeholder="搜尋物種／學名／備註..." style="width:190px;" />
+            <div id="twFilterChips" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="lab-table">
+            <thead>
+              <tr>
+                <th>中文名</th>
+                <th>學名</th>
+                <th>足部姿勢</th>
+                <th>常用步態</th>
+                <th>特化生態位</th>
+                <th>生物力學備註</th>
+                <th>快速跳轉</th>
+              </tr>
+            </thead>
+            <tbody id="twTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 2. 脊椎動物肢骨比例量化總表 -->
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-header">
+          <span class="card-title">脊椎動物後肢骨骼相對比例量化總表（股骨 Femur : 脛骨 Tibia : 蹠骨 Metatarsal : 趾骨 Phalanges）</span>
+          <span style="font-size:0.74rem;color:var(--text-muted);">總和標準化為 100% 比較遠端肢段拉長趨勢</span>
+        </div>
+        <div style="padding:14px;" id="limbRatioChart"></div>
+      </div>
+
+      <!-- 3. 常見分類迷思與學術修正紀錄 -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">常見分類迷思與學術修正紀錄（6 項精確補充）</span>
+        </div>
+        <div class="myths-grid" id="mythsGrid"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * ==========================================================================
+     * 陸生哺乳類移動力學全圖譜 (Terrestrial Mammal Locomotion Lab)
+     * 純原生 JavaScript，零外部依賴，所有 IK 與繪圖邏輯皆基於 HTML5 Canvas 2D。
+     * ==========================================================================
+     */
+    (function () {
+      'use strict';
+
+      // ------------------------------------------------------------------------
+      // 1. 色碼常數與全域狀態
+      // ------------------------------------------------------------------------
+      const C = {
+        axial: '#334155',
+        stylo: '#1D4ED8',
+        zeugo: '#0D9488',
+        meta:  '#D97706',
+        acro:  '#E11D48',
+        spec:  '#7C3AED',
+        pad:   '#EAB308',
+        patag: 'rgba(13, 148, 136, 0.34)',
+        lh:    '#2563EB',
+        rh:    '#0D9488',
+        lf:    '#D97706',
+        rf:    '#E11D48',
+        mono:  '#475569'
+      };
+
+      const appState = {
+        activeTab: 'posture',
+        // 分頁 1 狀態
+        p1Mode: 'single',          // single | compare
+        p1ScaleMode: 'hip',        // hip | len
+        p1Species: 'human',
+        p1Sub: 'cat',              // 石虎 vs 灰狼
+        p1BearGait: 'walk',        // 黑熊 walk vs pace
+        p1Playing: true,
+        p1Phase: 0,
+        p1Speed: 0.8,
+        cmpA: 'human',
+        cmpB: 'bear',
+        cmpPlaying: true,
+        cmpPhase: 0,
+        cmpSpeed: 0.8,
+        overlays: {
+          homology: true,
+          labels: true,
+          grf: true,
+          com: true,
+          body: true
+        },
+        // 分頁 2 狀態
+        gaitId: 'walk',
+        gaitSub: 'rack',           // amble: rack | foxtrot ; gallop: transverse | rotary
+        gaitPlaying: true,
+        gaitPhase: 0,
+        gaitSpeed: 0.9,
+        spineCmp: false,
+        trackHistory: [],
+        lastTrackPhase: -1,
+        // 分頁 3 狀態
+        specId: 'biped',
+        specSub: 'hop',            // kangaroo: hop | pentapedal
+        specPlaying: true,
+        specPhase: 0,
+        specSpeed: 0.9,
+        // 分頁 4 狀態
+        twFilter: 'ALL',
+        twQuery: ''
+      };
+
+      // ------------------------------------------------------------------------
+      // 2. 資料定義：9 個足部著地姿勢模型（涵蓋 8 種姿勢解剖學）
+      // ------------------------------------------------------------------------
+      const POSTURE_MODELS = [
+        {
+          id: 'human',
+          name: '人類（專性雙足直立蹠行）',
+          shortName: '1. 人類',
+          eng: 'Obligate Bipedal Plantigrade',
+          postureType: '蹠行（雙足直立）',
+          contact: '跟骨 → 足弓 → 蹠骨頭 → 腳趾滾動',
+          isBiped: true,
+          ratios: { femur: 39, tibia: 33, meta: 18, phal: 10 }, // 總長比
+          bodyRatioText: '股骨 39 : 脛骨 33 : 蹠骨 18 : 趾骨 10',
+          desc: '具備 S 型垂直脊柱、寬短碗狀骨盆與內側縱足弓。支撐相（Stance）膝關節接近打直，利用「倒單擺（Inverted Pendulum）」機制進行動位能互換，步行極為省力。',
+          note: '與熊同屬蹠行但力學截然不同：人類脊柱垂直且雙足直立、交替擺臂平衡角動量，絕不可與四足水平的熊混用同一骨架。'
+        },
+        {
+          id: 'bear',
+          name: '台灣黑熊（四足水平蹠行）',
+          shortName: '2. 台灣黑熊',
+          eng: 'Quadrupedal Plantigrade',
+          postureType: '蹠行（四足水平）',
+          contact: '前後肢掌/蹠骨與腳跟皆平貼地面',
+          isBiped: false,
+          hasBearGait: true,
+          ratios: { femur: 35, tibia: 30, meta: 20, phal: 15 },
+          bodyRatioText: '股骨 35 : 脛骨 30 : 蹠骨 20 : 趾骨 15',
+          desc: '粗壯的水平脊柱，前後肢在支撐相時膝蓋與手肘皆保持明顯微彎（屈膝姿勢），腳掌與腳跟接觸面積大，重心低且穩，適合爬坡與負重。',
+          note: '台灣黑熊平常以 Walk 行走，中速時常出現同側順拐的 Pace（溜步），可透過上方子按鈕切換觀察。'
+        },
+        {
+          id: 'digit',
+          name: '石虎／灰狼（貓犬科趾行）',
+          shortName: '3. 石虎/灰狼',
+          eng: 'Digitigrade (Felidae / Canidae)',
+          postureType: '趾行',
+          contact: '僅腳趾＋足底肉墊著地',
+          isBiped: false,
+          hasSub: true,
+          ratios: { femur: 28, tibia: 32, meta: 27, phal: 13 },
+          bodyRatioText: '股骨 28 : 脛骨 32 : 蹠骨 27 : 趾骨 13',
+          desc: '掌骨與蹠骨大幅抬高離地，常被誤認為「反關節膝蓋」的構造其實是抬高的「真腳跟（跗關節）」。拉長遠端肢段提升有效腿長與衝刺步幅。',
+          note: '貓科（石虎）背脊更柔軟、爪可伸縮；犬科（灰狼）背脊較穩固、更適合長途小跑（Trot）。'
+        },
+        {
+          id: 'horse',
+          name: '馬（極致奇蹄目蹄行）',
+          shortName: '4. 馬',
+          eng: 'Unguligrade (Equidae)',
+          postureType: '蹄行',
+          contact: '僅特化單蹄尖端（第三趾遠端指骨）',
+          isBiped: false,
+          ratios: { femur: 23, tibia: 26, meta: 35, phal: 16 },
+          bodyRatioText: '股骨 23 : 脛骨 26 : 管骨/蹠骨 35 : 趾骨 16',
+          desc: '演化出極長的中端管骨（第三掌/蹠骨）與極輕的遠端肢體，大幅降低擺動慣性。後方「懸韌帶與淺屈肌腱」像彈性彈簧：著地拉長變紅蓄能、離地回彈。',
+          note: '學術補充：同樣屬於奇蹄目的犀牛與貘，體重較大且腳墊較寬，學界多將其歸類為偏「半蹄行（Subunguligrade）」而非馬般的極致蹄行。'
+        },
+        {
+          id: 'elephant',
+          name: '大象（柱狀重力型半趾行／墊行）',
+          shortName: '5. 大象',
+          eng: 'Subunguligrade / Graviportal',
+          postureType: '半趾行 / 墊行',
+          contact: '骨骼呈趾行傾角＋後方厚實纖維脂肪墊',
+          isBiped: false,
+          ratios: { femur: 40, tibia: 30, meta: 18, phal: 12 },
+          bodyRatioText: '股骨 40 : 脛骨 30 : 蹠骨 18 : 趾骨 12',
+          desc: '巨型重力型（Graviportal）體態，四肢如垂直柱體以骨骼承受壓縮力，減少肌肉耗能。腳跟後方墊有厚實的纖維脂肪墊（Fat Pad），踩地時受壓外擴吸收龐大衝擊力。',
+          note: '大象雖然看起來像「平貼地面」，但其解剖骨骼其實呈趾行角度，是靠巨大的彈性脂肪墊撐起後跟。'
+        },
+        {
+          id: 'camel',
+          name: '駱駝（胼足類肉墊趾行）',
+          shortName: '6. 駱駝',
+          eng: 'Tylopoda (Pad-footed Digitigrade)',
+          postureType: '胼足類肉墊趾行',
+          contact: '趾骨平貼於寬大彈性肉墊上，尖端帶小指甲狀蹄',
+          isBiped: false,
+          ratios: { femur: 26, tibia: 29, meta: 31, phal: 14 },
+          bodyRatioText: '股骨 26 : 脛骨 29 : 蹠骨 31 : 趾骨 14',
+          desc: '屬於偶蹄目下的胼足亞目（Tylopoda），獨立拆出以修正與牛/大象的常見混淆。長腿配合寬大肉墊可分散沙地壓強，避免陷入沙漠。',
+          note: '駱駝是經典的「溜步（Pace）」代表：同側前後腳同步移動，防止過長的四肢在邁步時互相絆倒。'
+        },
+        {
+          id: 'gorilla',
+          name: '大猩猩（指關節行走）',
+          shortName: '7. 大猩猩',
+          eng: 'Knuckle-walking',
+          postureType: '指關節行走',
+          contact: '前肢手指中節背面＋後肢近似蹠行',
+          isBiped: false,
+          ratios: { femur: 37, tibia: 30, meta: 18, phal: 15 },
+          bodyRatioText: '後肢 37 : 30 : 18 : 15（前肢明顯長於後肢）',
+          desc: '前肢長於後肢，造成脊柱明顯向後傾斜。四足行走時前肢並非掌心著地，而是將長手指彎曲，以「中節指骨背面（middle phalanges dorsal side）」承受體重、手腕垂直鎖定。',
+          note: '此姿勢可保護靈活抓握用的長手指與掌心皮膚，同時兼顧地面移動穩定度。'
+        },
+        {
+          id: 'orangutan',
+          name: '紅毛猩猩（拳行）',
+          shortName: '8. 紅毛猩猩',
+          eng: 'Fist-walking',
+          postureType: '拳行',
+          contact: '前肢握拳以近端指骨/腕外側緣著地',
+          isBiped: false,
+          ratios: { femur: 36, tibia: 30, meta: 17, phal: 17 },
+          bodyRatioText: '後肢 36 : 30 : 17 : 17（前肢極長）',
+          desc: '高度適應樹棲擺盪，臂長遠超腿長。被迫下地移動時，因手指極長且關節活動度大，常將手掌握拳，以手指第一節（近端指骨）或手腕外側緣觸地支撐。',
+          note: '與非洲大猿（大猩猩、黑猩猩）的指關節行走不同，紅毛猩猩的腕關節鎖定機制不同，因此發展出拳行。'
+        },
+        {
+          id: 'anteater',
+          name: '大食蟻獸（趾背側行）',
+          shortName: '9. 大食蟻獸',
+          eng: 'Pedal-dorsal walking',
+          postureType: '趾背側行',
+          contact: '前掌向內翻轉，以手背/第五指外側緣著地',
+          isBiped: false,
+          ratios: { femur: 34, tibia: 29, meta: 19, phal: 18 },
+          bodyRatioText: '後肢 34 : 29 : 19 : 18（前爪極長彎曲）',
+          desc: '前肢演化出極長且無法縮回的彎曲長爪，用於撕開蟻丘。在地面行走時必須將前掌向內翻轉收折，改以手背與外側緣（第五指側）著地保護長爪。後肢為蹠行。',
+          note: '學術補充：台灣穿山甲（Manis pentadactyla pentadactyla）前肢同樣具有常態性護爪行走習慣，且地棲個體具備兼性雙足站立／移動能力。'
+        }
+      ];
+
+      // ------------------------------------------------------------------------
+      // 3. 資料定義：9 種四足步態協調
+      // ------------------------------------------------------------------------
+      const GAIT_DEFS = [
+        {
+          id: 'walk', name: '1. 行走 Walk', sym: '對稱', beats: '4 拍',
+          phases: { lh: 0.00, lf: 0.25, rh: 0.50, rf: 0.75 }, duty: 0.75,
+          spineAmp: 0.06, flightType: '無騰空（恆 ≥3 腳著地）', bodyStyle: 'heavy',
+          note: '四拍順序：LH → LF → RH → RF。最慢速、重心最穩定，適合牛、大象與熊類日常移動。'
+        },
+        {
+          id: 'trot', name: '2. 小跑 Trot', sym: '對稱', beats: '2 拍',
+          phases: { lh: 0.00, rf: 0.00, rh: 0.50, lf: 0.50 }, duty: 0.42,
+          spineAmp: 0.12, flightType: '短暫騰空期', bodyStyle: 'medium',
+          note: '對角線前後腳同步（LH+RF / RH+LF）。彈性儲能效率極佳，適合灰狼、狐狸與馬匹長途遷徙。'
+        },
+        {
+          id: 'pace', name: '3. 溜步 Pace', sym: '對稱', beats: '2 拍',
+          phases: { lh: 0.00, lf: 0.00, rh: 0.50, rf: 0.50 }, duty: 0.45,
+          spineAmp: 0.10, sway: true, flightType: '短暫騰空期', bodyStyle: 'tall',
+          note: '同側前後腳同步（LH+LF / RH+RF）。軀幹會伴隨橫向微晃，避免長腿動物前後腳互相絆倒（如駱駝、長頸鹿、部分熊類）。'
+        },
+        {
+          id: 'amble', name: '4. 狐步 / 走馬步 Amble / Rack', sym: '對稱', beats: '4 拍',
+          hasSub: true,
+          subDefs: {
+            rack: { label: 'Rack 同側碎步四拍', phases: { lh: 0.00, lf: 0.20, rh: 0.50, rf: 0.70 }, duty: 0.52, note: 'Rack（走馬步）：同側間隔縮短的四拍碎步，背部極度平穩、無或極少完全騰空。' },
+            foxtrot: { label: 'Fox Trot 對角碎步四拍', phases: { lh: 0.00, rf: 0.16, rh: 0.50, lf: 0.66 }, duty: 0.56, note: 'Fox Trot（狐步）：對角線錯開的柔和四拍步態，騎乘感平順。' }
+          },
+          spineAmp: 0.05, flightType: '極短/無完全騰空', bodyStyle: 'horse',
+          note: '切換比較 Rack（同側碎步）與 Fox Trot（對角碎步）的著地節奏差異。'
+        },
+        {
+          id: 'canter', name: '5. 慢馳 Canter', sym: '不對稱', beats: '3 拍',
+          phases: { lh: 0.00, rh: 0.33, lf: 0.33, rf: 0.66 }, duty: 0.36,
+          spineAmp: 0.45, flightType: '單一騰空期', bodyStyle: 'horse',
+          note: '【學術修正】精確三拍順序為：後腳（trailing hind, LH）→ 對角雙腳（RH+LF）→ 前導前腳（leading fore, RF），修正「前腳先落地」的常見誤解！'
+        },
+        {
+          id: 'gallop', name: '6. 飛馳 Gallop', sym: '不對稱', beats: '4 拍',
+          hasSub: true,
+          subDefs: {
+            transverse: {
+              label: '橫向飛馳 Transverse (賽馬)',
+              phases: { lh: 0.00, rh: 0.12, lf: 0.50, rf: 0.65 }, duty: 0.28,
+              spineAmp: 0.75, flightType: '單一騰空期（收攏）', bodyStyle: 'horse',
+              note: '橫向飛馳（代表：賽馬）：LH → RH → LF → RF，具備「單一」四肢收攏騰空期。'
+            },
+            rotary: {
+              label: '旋轉飛馳 Rotary (獵豹)',
+              phases: { lh: 0.00, rh: 0.12, rf: 0.50, lf: 0.64 }, duty: 0.22,
+              spineAmp: 1.15, flightType: '雙重騰空期（收攏＋伸展）', bodyStyle: 'cheetah',
+              note: '旋轉飛馳（代表：獵豹）：LH → RH → RF → LF，脊柱大幅度上下弓張與拉長，具備「收攏＋伸展」雙重騰空期！'
+            }
+          },
+          note: '切換比較賽馬的橫向飛馳（單一騰空）與獵豹的旋轉飛馳（雙重騰空＋大幅脊柱屈伸）。'
+        },
+        {
+          id: 'bound', name: '7. 躍進 Bound', sym: '不對稱', beats: '2 拍',
+          phases: { lh: 0.00, rh: 0.00, lf: 0.48, rf: 0.48 }, duty: 0.25,
+          spineAmp: 1.05, flightType: '明顯雙重騰空期', bodyStyle: 'small',
+          note: '雙後肢同步發力 → 雙前肢同步落地，如彈簧般推進（代表：松鼠、黃鼠狼／華南鼬、雪貂）。'
+        },
+        {
+          id: 'halfbound', name: '8. 半躍進 Half-bound', sym: '不對稱', beats: '3 拍',
+          phases: { lh: 0.00, rh: 0.00, lf: 0.45, rf: 0.60 }, duty: 0.24,
+          spineAmp: 0.95, flightType: '明顯騰空期', bodyStyle: 'rabbit',
+          note: '雙後肢成對同時強力蹬地，但雙前肢分開一前一後錯開著地（代表：台灣野兔）。'
+        },
+        {
+          id: 'stotting', name: '9. 高跳步 Stotting / Pronking', sym: '特殊對稱', beats: '1 拍',
+          phases: { lh: 0.00, rh: 0.00, lf: 0.00, rf: 0.00 }, duty: 0.22,
+          spineAmp: 0.20, isStotting: true, flightType: '高弧度垂直騰空', bodyStyle: 'gazelle',
+          note: '四肢同時伸直離地並垂直向上高彈。主要不是為了趕路，而是向掠食者展示體能充沛的「誠實訊號」。'
+        }
+      ];
+
+      // ------------------------------------------------------------------------
+      // 4. 資料定義：10 種特化生態位
+      // ------------------------------------------------------------------------
+      const SPECIAL_MODES = [
+        { id: 'biped', group: '雙足移動', name: '1. 專性直立雙足行走', eng: 'Obligate bipedalism', desc: '人類為現存唯一完全專職「專性（Obligate）」而非「慣性」直立雙足行走的哺乳類。骨盆與 S 型垂直脊柱將重力軸導向地面，步態中重心如倒單擺（Inverted Pendulum）上下起伏，達成動能與位能高效互換。' },
+        { id: 'kangaroo', group: '雙足移動', name: '2. 雙足同步跳躍', eng: 'Ricochetal saltation / Pentapedal', hasSub: true, desc: '袋鼠於高速時採用「雙足同步彈跳」：阿基里斯腱大量蓄能回彈，長大尾巴隨身體週期上下擺動充當平衡舵。低速覓食時則切換為「五足步態（Pentapedal）」——粗壯尾巴變成第五支撐肢撐地推進。' },
+        { id: 'brachiation', group: '樹棲移動', name: '3. 臂躍法', eng: 'Brachiation (Gibbon)', desc: '長臂猿完全依賴前肢交替抓取上方樹枝，物理模型為「單擺懸掛（Pendular Swing）→ 放手拋物線飛躍」雙相循環，極省力地穿梭於高樹冠層。' },
+        { id: 'semibrach', group: '樹棲移動', name: '4. 半臂躍與捲尾輔助', eng: 'Semi-brachiation (Spider monkey)', desc: '新世界猴（如蜘蛛猴）結合四肢抓握與具備強力捲曲抓握能力的「第五隻手（捲尾）」勾住上方樹枝懸掛擺盪。特別注意：台灣獼猴並無捲尾，亦非臂躍法！' },
+        { id: 'vcl', group: '樹棲移動', name: '5. 垂直攀附與跳躍', eng: 'Vertical clinging & leaping', desc: '眼鏡猴、部分狐猴軀幹垂直抱住樹幹蓄力，靠極為發達的後肢爆發伸展水平彈射，於空中轉身 180° 並以後腳緩衝抓握另一根垂直樹幹。' },
+        { id: 'sloth', group: '樹棲移動', name: '6. 倒掛爬行', eng: 'Suspensory quadrupedalism', desc: '樹懶四肢演化出長而彎曲的鉤爪，直接將身體倒吊在水平樹枝下方以極慢速四拍交替移動。重心自然垂掛於支撐線之下，幾乎不需耗費肌肉力量對抗傾倒。' },
+        { id: 'gliding', group: '樹棲移動', name: '7. 樹間滑翔', eng: 'Gliding (Petaurista / 大赤鼯鼠)', desc: '大赤鼯鼠與白面鼯鼠於高樹起跳後張開連接四肢與體側的「翼膜（Patagium）」。在升力與空氣阻力平衡下斜向滑行，滑翔比（Glide Ratio = 水平距離 : 垂直落差）可達 2:1 以上，著樹前會抬頭仰角減速。' },
+        { id: 'scratch', group: '地下穴居', name: '8. 鏟挖推進', eng: 'Scratch-digging (Mole / 台灣鼴鼠)', desc: '台灣鼴鼠前肢高度外翻且肱骨極短粗，形成高機械利益的強大挖土力臂，於地下隧道交替側向撥土並將鬆土推向後方。' },
+        { id: 'chisel', group: '地下穴居', name: '9. 門牙掘進', eng: 'Chisel-tooth digging', desc: '裸鼴鼠與竹鼠等利用突出且終生生長的巨大門牙啃開硬土壁，再用後腳將碎土向後踢出隧道。（學術註記：台灣並無原生竹鼠。）' },
+        { id: 'rolling', group: '防禦移動', name: '10. 被動蜷縮滾動', eng: 'Rolling (Pangolin / 球犰狳)', desc: '穿山甲或球犰狳遇到掠食者威脅時，迅速由伸展姿勢蜷縮成堅硬的鱗片球體，利用地形斜坡與重力加速度被動旋轉滾落逃離現場。' }
+      ];
+
+      // ------------------------------------------------------------------------
+      // 5. 資料定義：台灣本土陸生哺乳類 13 種對照表
+      // ------------------------------------------------------------------------
+      const TAIWAN_SPECIES = [
+        { cn: '台灣黑熊', sci: 'Ursus thibetanus formosanus', posture: '四足蹠行', gait: '行走・溜步', eco: '偶爾爬樹', note: '水平脊柱、腳掌與腳跟皆著地，中速常見同側 Pace', tags: ['姿勢特化','步態代表'], jump: { tab: 'posture', id: 'bear' } },
+        { cn: '石虎', sci: 'Prionailurus bengalensis', posture: '趾行', gait: '小跑・旋轉飛馳', eco: '伏擊奔跑', note: '背脊柔軟、腳跟抬高離地、爪可伸縮', tags: ['姿勢特化','步態代表'], jump: { tab: 'posture', id: 'digit', sub: 'cat' } },
+        { cn: '台灣水鹿', sci: 'Rusa unicolor swinhoii', posture: '蹄行（偶蹄目）', gait: '小跑・橫向飛馳', eco: '山區高速奔跑', note: '遠端肢段拉長輕量化，適合長距離移動', tags: ['姿勢特化','步態代表'], jump: { tab: 'gait', id: 'gallop', sub: 'transverse' } },
+        { cn: '台灣山羌', sci: 'Muntiacus reevesi micrurus', posture: '蹄行（偶蹄目）', gait: '靈活小跑・跳竄', eco: '底層林冠穿梭', note: '小型偶蹄目，轉向敏捷', tags: ['姿勢特化'], jump: { tab: 'gait', id: 'trot' } },
+        { cn: '台灣長鬃山羊', sci: 'Capricornis swinhoei', posture: '蹄行', gait: '小跑・岩壁跳躍', eco: '峭壁適應', note: '蹄底具硬緣與彈性肉墊，抓地力極強', tags: ['姿勢特化'], jump: { tab: 'posture', id: 'horse' } },
+        { cn: '台灣野兔', sci: 'Lepus sinensis formosanus', posture: '靜止蹠行・跑動趾行', gait: '半躍進 Half-bound', eco: '草地衝刺', note: '後肢成對蹬地、前肢錯開落地', tags: ['步態代表'], jump: { tab: 'gait', id: 'halfbound' } },
+        { cn: '華南鼬／黃鼠狼', sci: 'Mustela sibirica davidiana', posture: '半蹠行～趾行', gait: '躍進 Bound', eco: '敏捷竄行', note: '長身短肢，雙後肢與雙前肢成對交替', tags: ['步態代表'], jump: { tab: 'gait', id: 'bound' } },
+        { cn: '台灣穿山甲', sci: 'Manis pentadactyla pentadactyla', posture: '趾背側行／前肢護爪', gait: '慢走・兼性雙足', eco: '防禦捲縮・鏟挖', note: '前肢常態護爪，遇險捲球滾動防禦', tags: ['姿勢特化','穴居','防禦'], jump: { tab: 'special', id: 'rolling' } },
+        { cn: '台灣鼴鼠', sci: 'Mogera insularis', posture: '外翻鏟肢', gait: '地下隧道推進', eco: '地下穴居（鏟挖）', note: '短粗肱骨提供強大挖土機械利益', tags: ['穴居'], jump: { tab: 'special', id: 'scratch' } },
+        { cn: '大赤鼯鼠', sci: 'Petaurista philippensis grandis', posture: '樹棲爪握', gait: '樹枝爬行・滑翔', eco: '樹棲滑翔（Gliding）', note: '展開體側翼膜滑翔，Glide Ratio 高', tags: ['樹棲'], jump: { tab: 'special', id: 'gliding' } },
+        { cn: '白面鼯鼠', sci: 'Petaurista lena', posture: '樹棲爪握', gait: '樹枝爬行・滑翔', eco: '樹棲滑翔（Gliding）', note: '中高海拔夜行性滑翔高手', tags: ['樹棲'], jump: { tab: 'special', id: 'gliding' } },
+        { cn: '赤腹松鼠', sci: 'Callosciurus erythraeus', posture: '半蹠行／爪握', gait: '地面躍進 Bound', eco: '樹棲四足攀爬', note: '善用長尾平衡與後肢發力躍進', tags: ['樹棲','步態代表'], jump: { tab: 'gait', id: 'bound' } },
+        { cn: '台灣獼猴', sci: 'Macaca cyclopis', posture: '四足掌/蹠行', gait: '行走・小跑', eco: '半樹棲', note: '特別標註：無捲尾、非臂躍法（不同於蜘蛛猴與長臂猿）', tags: ['樹棲'], jump: { tab: 'special', id: 'semibrach' } }
+      ];
+
+      const LIMB_RATIOS_ALL = [
+        { name: '人類（直立蹠行）', f: 39, t: 33, m: 18, p: 10 },
+        { name: '台灣黑熊（四足蹠行）', f: 35, t: 30, m: 20, p: 15 },
+        { name: '石虎／灰狼（趾行）', f: 28, t: 32, m: 27, p: 13 },
+        { name: '馬（極致蹄行）', f: 23, t: 26, m: 35, p: 16 },
+        { name: '大象（柱狀半趾行）', f: 40, t: 30, m: 18, p: 12 },
+        { name: '駱駝（胼足肉墊趾行）', f: 26, t: 29, m: 31, p: 14 },
+        { name: '大猩猩（指關節行走）', f: 37, t: 30, m: 18, p: 15 },
+        { name: '紅毛猩猩（拳行）', f: 36, t: 30, m: 17, p: 17 },
+        { name: '大食蟻獸（趾背側行）', f: 34, t: 29, m: 19, p: 18 },
+        { name: '袋鼠（雙足同步跳躍）', f: 22, t: 38, m: 27, p: 13 }
+      ];
+
+      const MYTHS_LIST = [
+        { title: '1.「專性」而非「慣性」雙足', body: '人類完全依賴直立雙足行走，正確生物力學術語為「專性雙足行走（Obligate bipedalism）」，不應混用口語「慣性」。' },
+        { title: '2. Canter 慢馳的正確三拍順序', body: '精確順序為：後腳（trailing hind）→ 對角雙腳 → 前導前腳（leading fore）。一般常誤以為前腳先落地，本模擬器已修正。' },
+        { title: '3. Rotary vs Transverse Gallop', body: '賽馬的橫向飛馳（Transverse）具「單一」收攏騰空期；獵豹的旋轉飛馳（Rotary）具「收攏＋伸展」雙重騰空期並伴隨大幅脊柱屈伸。' },
+        { title: '4. 駱駝 vs 大象 vs 犀牛／貘', body: '駱駝屬於獨立的「胼足類肉墊趾行（Tylopoda）」；大象是靠脂肪墊支撐的「柱狀半趾行」；犀牛與貘雖屬奇蹄目但偏「半蹄行」。' },
+        { title: '5. Fox Trot 與 Rack 的區別', body: '兩者皆為平穩四拍碎步，但 Rack 是同側前後腳節奏較近的碎步，Fox Trot 則是對角線錯開的碎步。' },
+        { title: '6. 袋鼠五足與台灣無原生竹鼠', body: '袋鼠低速覓食時會以尾巴作為第五肢撐地（五足步態 Pentapedal）。穿山甲為常態護爪；另台灣並無原生竹鼠，故對照表不予收錄。' }
+      ];
+
+      // ------------------------------------------------------------------------
+      // 6. 數學與 2-Bone Analytical IK 求解器（保證關節方向絕對正確）
+      // ------------------------------------------------------------------------
+      /**
+       * 求解二骨連桿 IK
+       * @param {number} rootX, rootY 根關節（髖 Hip 或 肩 Shoulder）
+       * @param {number} tgtX, tgtY 目標關節（跗/踝 Ankle 或 腕 Wrist）
+       * @param {number} L1 近端骨長（Femur / Humerus）
+       * @param {number} L2 遠端骨長（Tibia / Radius-Ulna）
+       * @param {number} bendDir +1 表示中關節朝右/前彎（真膝蓋），-1 表示朝左/後彎（真手肘）
+       */
+      function solveIK(rootX, rootY, tgtX, tgtY, L1, L2, bendDir) {
+        const dx = tgtX - rootX;
+        const dy = tgtY - rootY;
+        const rawDist = Math.hypot(dx, dy);
+        const minD = Math.abs(L1 - L2) + 2;
+        const maxD = L1 + L2 - 0.5;
+        const dist = Math.max(minD, Math.min(maxD, rawDist));
+
+        const baseAngle = Math.atan2(dy, dx);
+        const cosA = (L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist);
+        const clampedCos = Math.max(-1, Math.min(1, cosA));
+        const angleOffset = Math.acos(clampedCos);
+
+        // 在 Canvas y 向下的座標系中：動物面朝右側 (+x)
+        // baseAngle 指向正下方約 +PI/2
+        // 讓膝蓋朝右側(+x, 前方)彎 => 減去 angleOffset；讓手肘朝左側(-x, 後方)彎 => 加上 angleOffset
+        const finalAngle = bendDir > 0 ? baseAngle - angleOffset : baseAngle + angleOffset;
+        return {
+          x: rootX + Math.cos(finalAngle) * L1,
+          y: rootY + Math.sin(finalAngle) * L1
+        };
+      }
+
+      // 高 DPI Canvas 尺寸自動同步 helper
+      function fitCanvas(canvas, wrap) {
+        if (!canvas || !wrap) return { w: 600, h: 300, ctx: null };
+        const rect = wrap.getBoundingClientRect();
+        const w = Math.max(200, Math.floor(rect.width));
+        const h = Math.max(120, Math.floor(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w, h, ctx };
+      }
+
+      // 繪製圓角粗骨段與關節球
+      function drawBone(ctx, x1, y1, x2, y2, color, width, alpha = 1) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawJoint(ctx, x, y, r, fill = '#FFFFFF', stroke = '#0F172A', alpha = 1) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawLabelTag(ctx, x, y, text, color = '#0F172A', align = 'left') {
+        ctx.save();
+        ctx.font = '700 11px "Microsoft JhengHei", sans-serif';
+        const padX = 5;
+        const tw = ctx.measureText(text).width + padX * 2;
+        const rx = align === 'right' ? x - tw : align === 'center' ? x - tw / 2 : x;
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(rx, y - 9, tw, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, rx + padX, y);
+        ctx.restore();
+      }
+
+      function drawGRFArrow(ctx, x, groundY, mag, label = '') {
+        if (mag <= 0.05) return;
+        const len = mag * 56;
+        ctx.save();
+        ctx.strokeStyle = '#DC2626';
+        ctx.fillStyle = '#DC2626';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(x, groundY);
+        ctx.lineTo(x, groundY - len);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, groundY - len - 6);
+        ctx.lineTo(x - 5, groundY - len + 3);
+        ctx.lineTo(x + 5, groundY - len + 3);
+        ctx.closePath();
+        ctx.fill();
+        if (label) {
+          ctx.font = '700 10px ui-monospace, monospace';
+          ctx.fillText(label, x + 7, groundY - len + 6);
+        }
+        ctx.restore();
+      }
+
+      // ------------------------------------------------------------------------
+      // 7. 分頁 1 繪圖引擎：繪製完整 9 種姿勢模型（含遠側/近側四肢）
+      // ------------------------------------------------------------------------
+      function drawPostureScene(ctx, w, h, modelId, phase, opts = {}) {
+        ctx.clearRect(0, 0, w, h);
+
+        // 工程格線與地面線
+        const groundY = h * 0.80;
+        const cx = w * 0.50;
+
+        ctx.save();
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < w; gx += 40) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, groundY); ctx.stroke();
+        }
+        for (let gy = groundY - 40; gy > 0; gy -= 40) {
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
+        // 地面
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fillRect(0, groundY, w, h - groundY);
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(w, groundY); ctx.stroke();
+        ctx.restore();
+
+        const useHomo = opts.homology !== false;
+        const cS = useHomo ? C.stylo : C.mono;
+        const cZ = useHomo ? C.zeugo : C.mono;
+        const cM = useHomo ? C.meta : C.mono;
+        const cA = useHomo ? C.acro : C.mono;
+        const cP = useHomo ? C.spec : '#64748B';
+
+        // 比例尺倍率（對照模式支援固定髖高 vs 固定總肢長）
+        const baseScale = opts.scaleOverride || Math.min(w / 700, h / 430);
+        const t = (phase % 1 + 1) % 1; // 0..1
+
+        // 根據物種分支繪製解剖學結構
+        if (modelId === 'human') {
+          const hipH = (opts.fixedHip ? opts.fixedHip : 152 * baseScale);
+          const Lf = hipH * 0.48;
+          const Lt = hipH * 0.44;
+          const footLen = hipH * 0.24;
+          const bob = -Math.abs(Math.sin(t * Math.PI * 2)) * 9 * baseScale;
+          const hipX = cx;
+          const hipY = groundY - hipH + bob;
+
+          // S 型垂直脊柱 + 簡化體廓
+          const shX = hipX + 3 * baseScale;
+          const shY = hipY - hipH * 0.62;
+          if (opts.body !== false) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(148,163,184,0.16)';
+            ctx.beginPath();
+            ctx.ellipse(hipX, (hipY + shY) / 2, 26 * baseScale, (hipY - shY) * 0.6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          // S 型脊柱
+          ctx.save();
+          ctx.strokeStyle = C.axial;
+          ctx.lineWidth = 7 * baseScale;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(hipX, hipY);
+          ctx.bezierCurveTo(hipX + 10 * baseScale, hipY - 30 * baseScale, shX - 10 * baseScale, shY + 30 * baseScale, shX, shY);
+          ctx.stroke();
+          // 頭
+          ctx.fillStyle = 'rgba(51,65,85,0.22)';
+          ctx.strokeStyle = C.axial;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(shX + 2 * baseScale, shY - 26 * baseScale, 19 * baseScale, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+
+          // 繪製雙腿 (遠側/近側)
+          const drawLeg = (ph, alpha) => {
+            const isStance = ph < 0.55;
+            let footX, ankleY, toeLift = 0, heelLift = 0;
+            if (isStance) {
+              const p = ph / 0.55;
+              footX = cx + (0.5 - p) * 95 * baseScale;
+              // 跟骨 -> 足弓 -> 腳趾滾動
+              heelLift = Math.max(0, (p - 0.55) / 0.45) * 16 * baseScale;
+              toeLift = Math.max(0, (0.20 - p) / 0.20) * 11 * baseScale;
+              ankleY = groundY - 12 * baseScale - heelLift;
+            } else {
+              const p = (ph - 0.55) / 0.45;
+              footX = cx + (-0.5 + p) * 95 * baseScale;
+              ankleY = groundY - 12 * baseScale - Math.sin(p * Math.PI) * 28 * baseScale;
+            }
+            const knee = solveIK(hipX, hipY, footX, ankleY, Lf, Lt, +1);
+            const heelX = footX - footLen * 0.28;
+            const heelY = ankleY + 12 * baseScale - heelLift * 0.2;
+            const toeX = footX + footLen * 0.72;
+            const toeY = ankleY + 12 * baseScale - toeLift;
+
+            drawBone(ctx, hipX, hipY, knee.x, knee.y, cS, 9 * baseScale, alpha);
+            drawBone(ctx, knee.x, knee.y, footX, ankleY, cZ, 7.5 * baseScale, alpha);
+            // 足弓與蹠骨/趾骨
+            drawBone(ctx, heelX, heelY, footX + footLen * 0.42, ankleY + 11 * baseScale, cM, 6 * baseScale, alpha);
+            drawBone(ctx, footX + footLen * 0.42, ankleY + 11 * baseScale, toeX, toeY, cA, 4.8 * baseScale, alpha);
+            drawJoint(ctx, hipX, hipY, 4.5, '#FFFFFF', C.axial, alpha);
+            drawJoint(ctx, knee.x, knee.y, 4.5, '#FFFFFF', cS, alpha);
+            drawJoint(ctx, footX, ankleY, 4, '#FFFFFF', cZ, alpha);
+
+            if (alpha === 1 && isStance && opts.grf !== false) {
+              drawGRFArrow(ctx, footX, groundY, 0.75 + Math.sin((ph / 0.55) * Math.PI) * 0.45, 'GRF');
+            }
+            return { knee, footX, ankleY };
+          };
+
+          drawLeg((t + 0.5) % 1, 0.35);
+          const near = drawLeg(t, 1);
+
+          // 交替擺臂
+          const drawArm = (ph, alpha) => {
+            const swing = Math.sin(ph * Math.PI * 2) * 34 * baseScale;
+            const elbX = shX + swing * 0.55 - 8 * baseScale;
+            const elbY = shY + 46 * baseScale;
+            const wrX = shX + swing + 8 * baseScale;
+            const wrY = elbY + 42 * baseScale;
+            drawBone(ctx, shX, shY, elbX, elbY, cS, 6 * baseScale, alpha);
+            drawBone(ctx, elbX, elbY, wrX, wrY, cZ, 5 * baseScale, alpha);
+            drawBone(ctx, wrX, wrY, wrX + 6 * baseScale, wrY + 12 * baseScale, cA, 3.8 * baseScale, alpha);
+          };
+          drawArm(t, 0.32);
+          drawArm((t + 0.5) % 1, 0.92);
+
+          // CoM 倒單擺軌跡
+          if (opts.com !== false) {
+            ctx.save();
+            ctx.strokeStyle = '#9333EA';
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            for (let i = 0; i <= 40; i++) {
+              const p = i / 40;
+              const px = cx - 90 * baseScale + p * 180 * baseScale;
+              const py = groundY - hipH - Math.abs(Math.sin(p * Math.PI * 2)) * 9 * baseScale;
+              if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.restore();
+            drawJoint(ctx, hipX, hipY - 4 * baseScale, 6, '#9333EA', '#FFFFFF');
+          }
+
+          if (opts.labels !== false) {
+            drawLabelTag(ctx, near.knee.x + 10, near.knee.y, '真膝蓋（朝前直伸）', cS);
+            drawLabelTag(ctx, near.footX - 10, near.ankleY - 4, '真腳跟（跟骨著地）', cM, 'right');
+            drawLabelTag(ctx, shX + 18, shY + 6, 'S 型垂直脊柱', C.axial);
+          }
+          return;
+        }
+
+        // === 四足動物通用參數定義 ===
+        const specs = {
+          bear:      { hipH: 108, bodyL: 165, slope: 0,    Lf: 56, Lt: 49, Lm: 31, La: 22, stance: 0.65, stroke: 12, posture: 'plantigrade', tail: 12, headLen: 46 },
+          digit:     { hipH: 122, bodyL: 152, slope: 0,    Lf: 54, Lt: 62, Lm: 48, La: 20, stance: 0.45, stroke: 8.5, posture: 'digitigrade', tail: 75, headLen: 40 },
+          horse:     { hipH: 148, bodyL: 168, slope: 2,    Lf: 52, Lt: 60, Lm: 68, La: 24, stance: 0.38, stroke: 7.5, posture: 'unguligrade', tail: 65, headLen: 52 },
+          elephant:  { hipH: 146, bodyL: 175, slope: -4,   Lf: 68, Lt: 54, Lm: 28, La: 18, stance: 0.72, stroke: 19, posture: 'fatpad', tail: 50, headLen: 60 },
+          camel:     { hipH: 152, bodyL: 158, slope: 4,    Lf: 54, Lt: 60, Lm: 60, La: 24, stance: 0.48, stroke: 8.5, posture: 'camel', tail: 35, headLen: 44 },
+          gorilla:   { hipH: 102, bodyL: 132, slope: -36,  Lf: 56, Lt: 46, Lm: 26, La: 18, stance: 0.62, stroke: 12, posture: 'knuckle', tail: 0, headLen: 42 },
+          orangutan: { hipH: 96,  bodyL: 126, slope: -46,  Lf: 52, Lt: 44, Lm: 24, La: 19, stance: 0.64, stroke: 10.5, posture: 'fist', tail: 0, headLen: 38 },
+          anteater:  { hipH: 104, bodyL: 154, slope: -4,   Lf: 54, Lt: 48, Lm: 28, La: 24, stance: 0.65, stroke: 10, posture: 'dorsal', tail: 92, headLen: 74 }
+        };
+
+        const sp = specs[modelId] || specs.bear;
+        const sc = opts.scaleOverride || baseScale;
+        const hipH = opts.fixedHip ? opts.fixedHip : sp.hipH * sc;
+        const bodyL = sp.bodyL * sc;
+        const slope = sp.slope * sc;
+        const bob = -Math.sin(t * Math.PI * 2) * (sp.posture === 'fatpad' ? 3 : 6) * sc;
+
+        const hipX = cx - bodyL * 0.48;
+        const hipY = groundY - hipH + bob;
+        const shX = cx + bodyL * 0.48;
+        const shY = hipY + slope + bob * 0.4;
+
+        // 半透明體廓
+        if (opts.body !== false) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(148,163,184,0.18)';
+          ctx.strokeStyle = 'rgba(100,116,139,0.3)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse((hipX + shX) / 2, (hipY + shY) / 2, bodyL * 0.62, 34 * sc, Math.atan2(shY - hipY, shX - hipX), 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+
+        // 脊柱、骨盆與肩胛
+        ctx.save();
+        ctx.strokeStyle = C.axial;
+        ctx.lineWidth = 8 * sc;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(hipX, hipY);
+        const midY = (hipY + shY) / 2 - (modelId === 'camel' ? 22 * sc : 6 * sc);
+        ctx.quadraticCurveTo((hipX + shX) / 2, midY, shX, shY);
+        ctx.stroke();
+
+        // 頭頸
+        const headX = shX + (sp.headLen * 0.72) * sc;
+        const headY = shY - (modelId === 'camel' ? 46 : modelId === 'horse' ? 38 : 16) * sc;
+        ctx.lineWidth = 6 * sc;
+        ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(headX, headY); ctx.stroke();
+        ctx.fillStyle = 'rgba(51,65,85,0.22)';
+        ctx.strokeStyle = C.axial;
+        ctx.lineWidth = 1.8;
+        if (modelId === 'anteater') {
+          ctx.beginPath();
+          ctx.moveTo(headX, headY - 8 * sc);
+          ctx.lineTo(headX + 54 * sc, headY + 12 * sc);
+          ctx.lineTo(headX + 52 * sc, headY + 18 * sc);
+          ctx.lineTo(headX, headY + 8 * sc);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.ellipse(headX + 12 * sc, headY, 20 * sc, 13 * sc, 0.15, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+        }
+
+        // 尾巴
+        if (sp.tail > 0) {
+          ctx.strokeStyle = C.axial;
+          ctx.lineWidth = (modelId === 'anteater' ? 14 : 4) * sc;
+          ctx.beginPath();
+          ctx.moveTo(hipX, hipY);
+          ctx.quadraticCurveTo(hipX - sp.tail * 0.55 * sc, hipY + 12 * sc, hipX - sp.tail * sc, hipY + 24 * sc);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 繪製單條後肢或前肢
+        const drawQuadLimb = (isFront, ph, alpha) => {
+          const rootX = isFront ? shX : hipX;
+          const rootY = isFront ? shY : hipY;
+          const isStance = ph < sp.stance;
+          const swingAmp = 62 * sc;
+          let footX, lift = 0;
+
+          if (isStance) {
+            const p = ph / sp.stance;
+            footX = rootX + (0.5 - p) * swingAmp;
+          } else {
+            const p = (ph - sp.stance) / (1 - sp.stance);
+            footX = rootX + (-0.5 + p) * swingAmp;
+            lift = Math.sin(p * Math.PI) * 26 * sc;
+          }
+
+          const footGroundY = groundY - lift;
+          let L1 = sp.Lf * sc;
+          let L2 = sp.Lt * sc;
+          let Lm = sp.Lm * sc;
+          let La = sp.La * sc;
+          if (isFront && (modelId === 'gorilla' || modelId === 'orangutan')) {
+            L1 *= 1.35; L2 *= 1.35;
+          }
+
+          // 決定跗/腕關節位置（依姿勢解剖學！）
+          let ankX = footX;
+          let ankY = footGroundY;
+          if (sp.posture === 'plantigrade' && !isFront) {
+            ankX = footX - Lm * 0.65;
+            ankY = footGroundY - 6 * sc;
+          } else if (sp.posture === 'plantigrade' && isFront) {
+            ankX = footX - Lm * 0.45;
+            ankY = footGroundY - 6 * sc;
+          } else if (sp.posture === 'digitigrade' || sp.posture === 'camel') {
+            ankX = footX - Lm * 0.35;
+            ankY = footGroundY - Lm * 0.85;
+          } else if (sp.posture === 'unguligrade') {
+            ankX = footX - Lm * 0.16;
+            ankY = footGroundY - (Lm + La * 0.85);
+          } else if (sp.posture === 'fatpad') {
+            ankX = footX - 4 * sc;
+            ankY = footGroundY - Lm * 0.78;
+          } else if (sp.posture === 'knuckle' || sp.posture === 'fist') {
+            if (isFront) {
+              ankX = footX;
+              ankY = footGroundY - Lm * 0.75;
+            } else {
+              ankX = footX - Lm * 0.6;
+              ankY = footGroundY - 6 * sc;
+            }
+          } else if (sp.posture === 'dorsal') {
+            if (isFront) {
+              ankX = footX;
+              ankY = footGroundY - Lm * 0.5;
+            } else {
+              ankX = footX - Lm * 0.6;
+              ankY = footGroundY - 6 * sc;
+            }
+          }
+
+          // 後肢真膝蓋恆朝前右彎 (+1)；前肢真手肘恆朝後左彎 (-1)
+          const bendDir = isFront ? -1 : +1;
+          const mid = solveIK(rootX, rootY, ankX, ankY, L1, L2, bendDir);
+
+          // 繪製骨骼
+          const sw = sp.stroke * sc;
+          drawBone(ctx, rootX, rootY, mid.x, mid.y, cS, sw, alpha);
+          drawBone(ctx, mid.x, mid.y, ankX, ankY, cZ, sw * 0.84, alpha);
+
+          // 遠端跗/掌與指/趾骨與特殊結構
+          if (sp.posture === 'plantigrade') {
+            const mpX = ankX + Lm * 0.72;
+            const mpY = footGroundY - 2 * sc;
+            drawBone(ctx, ankX, ankY, mpX, mpY, cM, sw * 0.72, alpha);
+            drawBone(ctx, mpX, mpY, mpX + La * 0.75, footGroundY - 1 * sc, cA, sw * 0.56, alpha);
+          } else if (sp.posture === 'digitigrade') {
+            const mpX = footX;
+            const mpY = footGroundY - 4 * sc;
+            drawBone(ctx, ankX, ankY, mpX, mpY, cM, sw * 0.72, alpha);
+            drawBone(ctx, mpX, mpY, mpX + La * 0.85, footGroundY - 1 * sc, cA, sw * 0.56, alpha);
+            // 足底肉墊
+            ctx.save(); ctx.globalAlpha = alpha;
+            ctx.fillStyle = cP;
+            ctx.beginPath(); ctx.ellipse(mpX + 6 * sc, footGroundY - 2 * sc, 9 * sc, 4 * sc, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          } else if (sp.posture === 'unguligrade') {
+            const mpX = footX;
+            const mpY = footGroundY - La * 0.85;
+            drawBone(ctx, ankX, ankY, mpX, mpY, cM, sw * 0.68, alpha);
+            drawBone(ctx, mpX, mpY, footX + 3 * sc, footGroundY - 2 * sc, cA, sw * 0.55, alpha);
+            // 馬蹄 Hoof
+            ctx.save(); ctx.globalAlpha = alpha;
+            ctx.fillStyle = cP;
+            ctx.beginPath();
+            ctx.moveTo(footX - 6 * sc, footGroundY);
+            ctx.lineTo(footX + 9 * sc, footGroundY);
+            ctx.lineTo(footX + 5 * sc, footGroundY - 9 * sc);
+            ctx.lineTo(footX - 3 * sc, footGroundY - 9 * sc);
+            ctx.closePath(); ctx.fill();
+            // 懸韌帶/淺屈肌腱彈性儲能條
+            ctx.strokeStyle = isStance ? '#DC2626' : '#9333EA';
+            ctx.lineWidth = isStance ? 3.2 : 2;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(ankX - 4 * sc, ankY);
+            ctx.lineTo(mpX - 4 * sc, mpY);
+            ctx.stroke();
+            ctx.restore();
+          } else if (sp.posture === 'fatpad') {
+            // 纖維脂肪墊 (著地時受力壓扁)
+            const compress = isStance ? 1.25 : 0.9;
+            ctx.save(); ctx.globalAlpha = alpha * 0.82;
+            ctx.fillStyle = C.pad;
+            ctx.beginPath();
+            ctx.ellipse(ankX - 2 * sc, footGroundY - 9 * sc / compress, 20 * sc * compress, 11 * sc / compress, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            drawBone(ctx, ankX, ankY, footX + 8 * sc, footGroundY - 3 * sc, cM, sw * 0.6, alpha);
+            drawBone(ctx, footX + 8 * sc, footGroundY - 3 * sc, footX + 18 * sc, footGroundY - 2 * sc, cA, sw * 0.45, alpha);
+          } else if (sp.posture === 'camel') {
+            ctx.save(); ctx.globalAlpha = alpha;
+            ctx.fillStyle = '#C29B61';
+            ctx.beginPath();
+            ctx.ellipse(footX + 8 * sc, footGroundY - 3 * sc, 20 * sc, 6 * sc, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            drawBone(ctx, ankX, ankY, footX, footGroundY - 8 * sc, cM, sw * 0.7, alpha);
+            drawBone(ctx, footX, footGroundY - 8 * sc, footX + 16 * sc, footGroundY - 4 * sc, cA, sw * 0.56, alpha);
+          } else if (sp.posture === 'knuckle' || sp.posture === 'fist') {
+            if (isFront) {
+              drawBone(ctx, ankX, ankY, footX + 4 * sc, footGroundY - 5 * sc, cM, sw * 0.68, alpha);
+              // 指節背面 / 拳頭著地
+              ctx.save(); ctx.globalAlpha = alpha;
+              ctx.strokeStyle = cA; ctx.lineWidth = sw * 0.56; ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(footX + 4 * sc, footGroundY - 5 * sc);
+              if (sp.posture === 'knuckle') {
+                ctx.lineTo(footX - 6 * sc, footGroundY - 1 * sc);
+                ctx.lineTo(footX - 13 * sc, footGroundY - 9 * sc);
+              } else {
+                ctx.arc(footX, footGroundY - 6 * sc, 6 * sc, 0, Math.PI * 1.4);
+              }
+              ctx.stroke(); ctx.restore();
+            } else {
+              drawBone(ctx, ankX, ankY, footX + 16 * sc, footGroundY - 2 * sc, cM, sw * 0.7, alpha);
+              drawBone(ctx, footX + 16 * sc, footGroundY - 2 * sc, footX + 26 * sc, footGroundY - 1 * sc, cA, sw * 0.55, alpha);
+            }
+          } else if (sp.posture === 'dorsal') {
+            if (isFront) {
+              // 手背外側著地，長爪向內彎收折
+              drawBone(ctx, ankX, ankY, footX + 6 * sc, footGroundY - 3 * sc, cM, sw * 0.68, alpha);
+              drawBone(ctx, footX + 6 * sc, footGroundY - 3 * sc, footX - 4 * sc, footGroundY - 5 * sc, cA, sw * 0.55, alpha);
+              ctx.save(); ctx.globalAlpha = alpha;
+              ctx.strokeStyle = cP; ctx.lineWidth = 4 * sc;
+              ctx.beginPath();
+              ctx.moveTo(footX - 4 * sc, footGroundY - 5 * sc);
+              ctx.quadraticCurveTo(footX - 18 * sc, footGroundY - 8 * sc, footX - 24 * sc, footGroundY - 18 * sc);
+              ctx.stroke(); ctx.restore();
+            } else {
+              drawBone(ctx, ankX, ankY, footX + 16 * sc, footGroundY - 2 * sc, cM, sw * 0.7, alpha);
+              drawBone(ctx, footX + 16 * sc, footGroundY - 2 * sc, footX + 26 * sc, footGroundY - 1 * sc, cA, sw * 0.55, alpha);
+            }
+          }
+
+          drawJoint(ctx, rootX, rootY, 4.5, '#FFFFFF', C.axial, alpha);
+          drawJoint(ctx, mid.x, mid.y, 4.2, '#FFFFFF', isFront ? cS : cS, alpha);
+          drawJoint(ctx, ankX, ankY, 3.8, '#FFFFFF', cZ, alpha);
+
+          if (alpha === 1 && isStance && opts.grf !== false) {
+            drawGRFArrow(ctx, footX, groundY, 0.72 + Math.sin((ph / sp.stance) * Math.PI) * 0.4, '');
+          }
+          return { mid, ankX, ankY, footX };
+        };
+
+        // 黑熊支援 Walk vs Pace 切換
+        const isPace = (modelId === 'bear' && appState.p1BearGait === 'pace') || modelId === 'camel';
+        const pLH = t;
+        const pRH = (t + 0.5) % 1;
+        const pLF = isPace ? t : (t + 0.25) % 1;
+        const pRF = isPace ? (t + 0.5) % 1 : (t + 0.75) % 1;
+
+        // 遠側肢
+        drawQuadLimb(false, pRH, 0.30);
+        drawQuadLimb(true, pRF, 0.30);
+        // 近側肢
+        const nearH = drawQuadLimb(false, pLH, 1);
+        const nearF = drawQuadLimb(true, pLF, 1);
+
+        // 重心 CoM 標記
+        if (opts.com !== false) {
+          drawJoint(ctx, (hipX + shX) / 2, (hipY + shY) / 2 + 8 * sc, 5.5, '#9333EA', '#FFFFFF');
+        }
+
+        // 中文解剖標籤
+        if (opts.labels !== false) {
+          drawLabelTag(ctx, nearH.mid.x + 8, nearH.mid.y - 4, '真膝蓋（朝前彎）', cS);
+          drawLabelTag(ctx, nearH.ankX - 8, nearH.ankY, '真腳跟（朝後彎）', cM, 'right');
+          drawLabelTag(ctx, nearF.mid.x - 8, nearF.mid.y - 4, '真手肘（朝後彎）', cS, 'right');
+          drawLabelTag(ctx, nearF.ankX + 8, nearF.ankY, '真手腕', cM);
+        }
+      }
+
+      // ------------------------------------------------------------------------
+      // 8. 分頁 2 繪圖引擎：四足步態協調 + 足跡滾動 + Hildebrand + 脊椎力學
+      // ------------------------------------------------------------------------
+      function getActiveGaitConfig() {
+        const base = GAIT_DEFS.find((g) => g.id === appState.gaitId) || GAIT_DEFS[0];
+        if (base.hasSub && base.subDefs[appState.gaitSub]) {
+          return { ...base, ...base.subDefs[appState.gaitSub] };
+        }
+        return base;
+      }
+
+      function drawGaitScene(ctx, w, h, gait, phase) {
+        ctx.clearRect(0, 0, w, h);
+        const groundY = h * 0.80;
+        const cx = w * 0.50;
+
+        // 地面
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fillRect(0, groundY, w, h - groundY);
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(w, groundY); ctx.stroke();
+
+        const isStance = (limbKey) => {
+          const lp = (phase - gait.phases[limbKey] + 1) % 1;
+          return { stance: lp < gait.duty, lp };
+        };
+
+        const stLH = isStance('lh');
+        const stRH = isStance('rh');
+        const stLF = isStance('lf');
+        const stRF = isStance('rf');
+        const contactCount = (stLH.stance ? 1 : 0) + (stRH.stance ? 1 : 0) + (stLF.stance ? 1 : 0) + (stRF.stance ? 1 : 0);
+
+        // 判斷騰空期
+        const isAirborne = contactCount === 0;
+        const flightBadge = document.getElementById('flightBadge');
+        if (isAirborne) {
+          flightBadge.textContent = '★ 騰空期（Airborne）';
+          flightBadge.classList.add('air');
+        } else {
+          flightBadge.textContent = `目前著地：${contactCount} 腳`;
+          flightBadge.classList.remove('air');
+        }
+
+        // 脊柱屈伸與垂直彈跳
+        const spineWave = Math.sin(phase * Math.PI * 2) * gait.spineAmp;
+        const jumpY = gait.isStotting
+          ? (isAirborne ? Math.sin(((phase - gait.duty) / (1 - gait.duty)) * Math.PI) * 78 : 0)
+          : (isAirborne ? 18 : 0);
+
+        const bodyL = gait.bodyStyle === 'small' ? 145 : gait.bodyStyle === 'rabbit' ? 130 : 195;
+        const hipH = gait.bodyStyle === 'small' ? 76 : gait.bodyStyle === 'rabbit' ? 74 : 118;
+
+        const hipX = cx - bodyL * 0.50 - spineWave * 14;
+        const shX = cx + bodyL * 0.50 + spineWave * 14;
+        const hipY = groundY - hipH - jumpY;
+        const shY = groundY - hipH - jumpY;
+
+        // 脊柱矢狀面上下弓張
+        ctx.save();
+        ctx.strokeStyle = C.axial;
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(hipX, hipY);
+        ctx.quadraticCurveTo(cx, (hipY + shY) / 2 - spineWave * 28, shX, shY);
+        ctx.stroke();
+        // 頭
+        ctx.fillStyle = 'rgba(51,65,85,0.22)';
+        ctx.strokeStyle = C.axial;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(shX + 28, shY - 22, 20, 12, 0.2, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        // 畫四肢
+        const drawLimb = (key, isFront, rootX, rootY, color, alpha) => {
+          const st = isStance(key);
+          const stride = 72;
+          let fx, fy;
+          if (st.stance) {
+            const p = st.lp / gait.duty;
+            fx = rootX + (0.5 - p) * stride;
+            fy = groundY - jumpY * (gait.isStotting ? 1 : 0);
+          } else {
+            const p = (st.lp - gait.duty) / (1 - gait.duty);
+            fx = rootX + (-0.5 + p) * stride;
+            fy = groundY - Math.sin(p * Math.PI) * 34 - jumpY;
+          }
+          const L1 = hipH * 0.55;
+          const L2 = hipH * 0.58;
+          const mid = solveIK(rootX, rootY, fx, fy, L1, L2, isFront ? -1 : +1);
+          drawBone(ctx, rootX, rootY, mid.x, mid.y, color, 8, alpha);
+          drawBone(ctx, mid.x, mid.y, fx, fy, color, 6.5, alpha);
+          drawJoint(ctx, rootX, rootY, 4, '#fff', color, alpha);
+          drawJoint(ctx, mid.x, mid.y, 4, '#fff', color, alpha);
+          if (st.stance && !isAirborne) {
+            drawJoint(ctx, fx, groundY, 5, color, '#fff', alpha);
+          }
+        };
+
+        // 遠側
+        drawLimb('rh', false, hipX, hipY, C.rh, 0.35);
+        drawLimb('rf', true, shX, shY, C.rf, 0.35);
+        // 近側
+        drawLimb('lh', false, hipX, hipY, C.lh, 1);
+        drawLimb('lf', true, shX, shY, C.lf, 1);
+
+        // 右上角四色標籤
+        const tags = [
+          { k: 'LH 左後', c: C.lh }, { k: 'RH 右後', c: C.rh },
+          { k: 'LF 左前', c: C.lf }, { k: 'RF 右前', c: C.rf }
+        ];
+        let tx = 14;
+        tags.forEach((tg) => {
+          ctx.fillStyle = tg.c;
+          ctx.fillRect(tx, 14, 10, 10);
+          ctx.fillStyle = '#0F172A';
+          ctx.font = '700 11px "Microsoft JhengHei", sans-serif';
+          ctx.fillText(tg.k, tx + 14, 23);
+          tx += 76;
+        });
+
+        // 記錄足跡滾動歷史
+        if (Math.abs(phase - appState.lastTrackPhase) > 0.02 || appState.lastTrackPhase > phase) {
+          appState.trackHistory.push({
+            lh: stLH.stance, rh: stRH.stance, lf: stLF.stance, rf: stRF.stance
+          });
+          if (appState.trackHistory.length > 90) appState.trackHistory.shift();
+          appState.lastTrackPhase = phase;
+        }
+      }
+
+      function drawFootfallTrack(ctx, w, h) {
+        ctx.clearRect(0, 0, w, h);
+        const rows = [
+          { key: 'lf', label: 'LF 左前', color: C.lf },
+          { key: 'rf', label: 'RF 右前', color: C.rf },
+          { key: 'lh', label: 'LH 左後', color: C.lh },
+          { key: 'rh', label: 'RH 右後', color: C.rh }
+        ];
+        const leftPad = 68;
+        const trackW = w - leftPad - 12;
+        const rowH = h / 4;
+
+        rows.forEach((r, idx) => {
+          const y = idx * rowH + rowH / 2;
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.beginPath(); ctx.moveTo(leftPad, y); ctx.lineTo(w - 12, y); ctx.stroke();
+          ctx.fillStyle = r.color;
+          ctx.font = '700 11px "Microsoft JhengHei", sans-serif';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(r.label, 10, y);
+
+          const hist = appState.trackHistory;
+          for (let i = 0; i < hist.length; i++) {
+            if (hist[i][r.key]) {
+              const x = leftPad + (i / 90) * trackW;
+              ctx.fillStyle = r.color;
+              ctx.beginPath();
+              ctx.roundRect(x, y - 6, Math.max(4, trackW / 90), 12, 3);
+              ctx.fill();
+            }
+          }
+        });
+      }
+
+      function drawHildebrand(ctx, w, h, gait, phase) {
+        ctx.clearRect(0, 0, w, h);
+        const rows = [
+          { key: 'lf', label: 'LF 左前', color: C.lf },
+          { key: 'rf', label: 'RF 右前', color: C.rf },
+          { key: 'lh', label: 'LH 左後', color: C.lh },
+          { key: 'rh', label: 'RH 右後', color: C.rh }
+        ];
+        const leftPad = 68;
+        const rightPad = 16;
+        const plotW = w - leftPad - rightPad;
+        const topPad = 16;
+        const plotH = h - topPad - 22;
+        const rowH = plotH / 4;
+
+        // 0%..100% 格線
+        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.fillStyle = '#64748B';
+        for (let p = 0; p <= 100; p += 25) {
+          const x = leftPad + (p / 100) * plotW;
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.beginPath(); ctx.moveTo(x, topPad); ctx.lineTo(x, topPad + plotH); ctx.stroke();
+          ctx.fillText(`${p}%`, x - 10, h - 6);
+        }
+
+        rows.forEach((r, idx) => {
+          const y = topPad + idx * rowH + rowH / 2;
+          ctx.fillStyle = r.color;
+          ctx.font = '700 11px "Microsoft JhengHei", sans-serif';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(r.label, 10, y);
+
+          const start = gait.phases[r.key];
+          const end = start + gait.duty;
+          ctx.fillStyle = r.color;
+          if (end <= 1) {
+            ctx.fillRect(leftPad + start * plotW, y - 9, gait.duty * plotW, 18);
+          } else {
+            ctx.fillRect(leftPad + start * plotW, y - 9, (1 - start) * plotW, 18);
+            ctx.fillRect(leftPad, y - 9, (end - 1) * plotW, 18);
+          }
+        });
+
+        // 紅色垂直掃描線
+        const scanX = leftPad + phase * plotW;
+        ctx.strokeStyle = '#DC2626';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(scanX, topPad - 4); ctx.lineTo(scanX, topPad + plotH + 4); ctx.stroke();
+      }
+
+      function drawSpineCompare(ctx, w, h, phase) {
+        ctx.clearRect(0, 0, w, h);
+        const half = w / 2;
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.beginPath(); ctx.moveTo(half, 10); ctx.lineTo(half, h - 10); ctx.stroke();
+
+        // 左：哺乳類（側面矢狀面上下屈伸）
+        ctx.fillStyle = '#0F172A';
+        ctx.font = '800 12px "Microsoft JhengHei", sans-serif';
+        ctx.fillText('哺乳類（側面視圖）：矢狀面上下屈伸，四肢直立體下', 18, 24);
+        ctx.fillStyle = '#0D9488';
+        ctx.font = '600 11px "Microsoft JhengHei", sans-serif';
+        ctx.fillText('優勢：奔跑不壓迫單側肺部，可邊跑邊呼吸', 18, 42);
+
+        const waveM = Math.sin(phase * Math.PI * 2) * 24;
+        ctx.strokeStyle = C.axial;
+        ctx.lineWidth = 8; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(half * 0.22, h * 0.62);
+        ctx.quadraticCurveTo(half * 0.50, h * 0.62 - waveM, half * 0.78, h * 0.62);
+        ctx.stroke();
+
+        // 右：爬行類（俯視水平面左右 S 型擺動）
+        ctx.fillStyle = '#0F172A';
+        ctx.font = '800 12px "Microsoft JhengHei", sans-serif';
+        ctx.fillText('蜥蜴／魚類（俯視圖）：水平面左右 S 型擺動', half + 18, 24);
+        ctx.fillStyle = '#D97706';
+        ctx.font = '600 11px "Microsoft JhengHei", sans-serif';
+        ctx.fillText('限制：Carrier\'s Constraint（左右擺動壓迫單側肺葉，呼吸受限）', half + 18, 42);
+
+        ctx.strokeStyle = C.stylo;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const p = i / 24;
+          const x = half + half * (0.18 + p * 0.64);
+          const y = h * 0.62 + Math.sin(p * Math.PI * 2 + phase * Math.PI * 2) * 22;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // ------------------------------------------------------------------------
+      // 9. 分頁 3 繪圖引擎：10 種特化生態位
+      // ------------------------------------------------------------------------
+      function drawSpecialScene(ctx, w, h, specId, phase) {
+        ctx.clearRect(0, 0, w, h);
+        const groundY = h * 0.80;
+        const cx = w * 0.5;
+        const t = (phase % 1 + 1) % 1;
+
+        const drawGround = () => {
+          ctx.fillStyle = '#E2E8F0'; ctx.fillRect(0, groundY, w, h - groundY);
+          ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(w, groundY); ctx.stroke();
+        };
+
+        if (specId === 'biped') {
+          drawGround();
+          drawPostureScene(ctx, w, h, 'human', t, { labels: true, grf: true, com: true, body: true });
+          return;
+        }
+
+        if (specId === 'kangaroo') {
+          drawGround();
+          const isHop = appState.specSub === 'hop';
+          if (isHop) {
+            const airborne = t > 0.28;
+            const jump = airborne ? Math.sin(((t - 0.28) / 0.72) * Math.PI) * 95 : 0;
+            const hipX = cx, hipY = groundY - 108 - jump;
+            // 大尾平衡舵
+            ctx.strokeStyle = C.axial; ctx.lineWidth = 11; ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(hipX - 6, hipY + 8);
+            ctx.quadraticCurveTo(hipX - 70, hipY + 42 - (airborne ? 28 : 0), hipX - 135, hipY + 26 - (airborne ? 46 : 0));
+            ctx.stroke();
+            // 軀幹
+            ctx.lineWidth = 12;
+            ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(hipX + 46, hipY - 58); ctx.stroke();
+            // 雙後肢同步彈跳
+            const fy = groundY - jump;
+            const fx = hipX + (airborne ? 28 : 4);
+            const knee = solveIK(hipX, hipY, fx, fy - 42, 60, 62, +1);
+            drawBone(ctx, hipX, hipY, knee.x, knee.y, C.stylo, 9);
+            drawBone(ctx, knee.x, knee.y, fx - 12, fy - 34, C.zeugo, 7.5);
+            drawBone(ctx, fx - 12, fy - 34, fx + 36, fy - 2, C.meta, 6.5);
+            drawLabelTag(ctx, hipX - 115, hipY + 8, '平衡舵大尾（上下反向擺動）', C.axial);
+          } else {
+            // 低速五足步態 Pentapedal
+            const hipX = cx, hipY = groundY - 86;
+            ctx.strokeStyle = C.axial; ctx.lineWidth = 11; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(hipX - 95, groundY - 6); ctx.stroke();
+            ctx.lineWidth = 12;
+            ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(hipX + 68, groundY - 46); ctx.stroke();
+            drawBone(ctx, hipX + 68, groundY - 46, hipX + 78, groundY - 4, C.stylo, 6);
+            const sway = Math.sin(t * Math.PI * 2) * 18;
+            drawBone(ctx, hipX, hipY, hipX + sway + 18, groundY - 4, C.meta, 8);
+            drawLabelTag(ctx, hipX - 125, groundY - 26, '尾巴作為第五支撐肢撐地推進', C.spec);
+          }
+          return;
+        }
+
+        if (specId === 'brachiation') {
+          // 上方樹枝抓握點
+          const branchY = 76;
+          ctx.strokeStyle = '#78350F'; ctx.lineWidth = 10;
+          ctx.beginPath(); ctx.moveTo(0, branchY); ctx.lineTo(w, branchY); ctx.stroke();
+          const pivots = [w * 0.25, w * 0.50, w * 0.75];
+          pivots.forEach((px) => drawJoint(ctx, px, branchY, 6, '#D97706', '#78350F'));
+          const pIdx = t < 0.5 ? 0 : 1;
+          const localP = (t % 0.5) * 2;
+          const px = pivots[pIdx];
+          const angle = -0.85 + localP * 1.7;
+          const bodyX = px + Math.sin(angle) * 105;
+          const bodyY = branchY + Math.cos(angle) * 105;
+          // 抓握臂
+          drawBone(ctx, px, branchY, bodyX, bodyY, C.stylo, 6.5);
+          // 自由伸向下一樹枝的臂
+          const nextX = pivots[pIdx + 1];
+          drawBone(ctx, bodyX, bodyY, bodyX + (nextX - bodyX) * localP * 0.75, bodyY - 58 * localP, C.zeugo, 6);
+          // 軀幹與腳
+          drawBone(ctx, bodyX, bodyY, bodyX - 6, bodyY + 58, C.axial, 12);
+          drawBone(ctx, bodyX - 6, bodyY + 58, bodyX - 24, bodyY + 102, C.stylo, 6);
+          drawLabelTag(ctx, px + 10, branchY - 20, '單擺擺盪（Pendular Swing）→ 交替抓握', C.axial);
+          return;
+        }
+
+        if (specId === 'semibrach') {
+          const branchY = 78;
+          ctx.strokeStyle = '#78350F'; ctx.lineWidth = 10;
+          ctx.beginPath(); ctx.moveTo(0, branchY); ctx.lineTo(w, branchY); ctx.stroke();
+          const swingX = cx + Math.sin(t * Math.PI * 2) * 85;
+          const bodyY = 190 + Math.cos(t * Math.PI * 2) * 14;
+          // 第五隻手（捲尾）捲繞樹枝
+          ctx.strokeStyle = C.spec; ctx.lineWidth = 7; ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(swingX - 22, bodyY + 10);
+          ctx.bezierCurveTo(swingX - 45, 130, cx - 20, branchY + 16, cx, branchY);
+          ctx.stroke();
+          drawBone(ctx, swingX - 20, bodyY, swingX + 26, bodyY, C.axial, 12);
+          drawBone(ctx, swingX + 20, bodyY, swingX + 36, branchY + 4, C.stylo, 6);
+          drawLabelTag(ctx, cx + 10, branchY + 24, '捲尾（第五隻手）抓握輔助；台灣獼猴無捲尾', C.spec);
+          return;
+        }
+
+        if (specId === 'vcl') {
+          // 兩根垂直樹幹
+          ctx.fillStyle = '#78350F';
+          ctx.fillRect(w * 0.18, 20, 26, h - 40);
+          ctx.fillRect(w * 0.78, 20, 26, h - 40);
+          const x = w * 0.21 + t * (w * 0.56);
+          const y = h * 0.58 - Math.sin(t * Math.PI) * 125;
+          const rot = t < 0.2 ? 0 : t > 0.8 ? Math.PI : Math.PI * ((t - 0.2) / 0.6);
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(rot);
+          drawBone(ctx, 0, -24, 0, 24, C.axial, 11);
+          drawBone(ctx, 0, 24, -18, 56, C.stylo, 7);
+          drawBone(ctx, -18, 56, 6, 72, C.zeugo, 6);
+          ctx.restore();
+          drawLabelTag(ctx, cx, 36, '強力後肢水平彈射 → 空中轉身緩衝著幹', C.axial, 'center');
+          return;
+        }
+
+        if (specId === 'sloth') {
+          const branchY = 120;
+          ctx.strokeStyle = '#78350F'; ctx.lineWidth = 14;
+          ctx.beginPath(); ctx.moveTo(0, branchY); ctx.lineTo(w, branchY); ctx.stroke();
+          const sx = cx + Math.sin(t * Math.PI * 2) * 32;
+          const by = branchY + 92;
+          // 倒掛身體與鉤爪
+          drawBone(ctx, sx - 50, by, sx + 50, by, C.axial, 16);
+          drawBone(ctx, sx - 40, by, sx - 46 + Math.sin(t * Math.PI * 2) * 14, branchY + 6, C.stylo, 8);
+          drawBone(ctx, sx + 40, by, sx + 44 - Math.sin(t * Math.PI * 2) * 14, branchY + 6, C.stylo, 8);
+          drawLabelTag(ctx, sx, by + 34, '長鉤爪倒掛於樹枝下：重心垂掛免費力對抗傾倒', C.axial, 'center');
+          return;
+        }
+
+        if (specId === 'gliding') {
+          // 左右兩棵高樹
+          ctx.fillStyle = '#78350F';
+          ctx.fillRect(48, 20, 32, h - 40);
+          ctx.fillRect(w - 80, 20, 32, h - 40);
+          // 滑翔軌跡
+          ctx.save();
+          ctx.strokeStyle = '#0D9488';
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(80, 72);
+          ctx.lineTo(w - 80, h - 108);
+          ctx.stroke();
+          ctx.restore();
+          const gx = 80 + t * (w - 160);
+          const gy = 72 + t * (h - 180) + Math.sin(t * Math.PI) * 18;
+          // 展開翼膜 Patagium
+          ctx.fillStyle = C.patag;
+          ctx.strokeStyle = C.zeugo;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(gx - 28, gy - 14);
+          ctx.lineTo(gx + 32, gy + 6);
+          ctx.lineTo(gx + 16, gy + 26);
+          ctx.lineTo(gx - 38, gy + 8);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          drawBone(ctx, gx - 24, gy - 4, gx + 24, gy + 12, C.axial, 7);
+          drawLabelTag(ctx, gx + 12, gy - 26, '翼膜（Patagium）｜滑翔比 Glide Ratio ≈ 2.2 : 1', C.zeugo);
+          return;
+        }
+
+        if (specId === 'scratch') {
+          // 地下隧道剖面
+          ctx.fillStyle = '#92400E'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#FEF3C7';
+          ctx.fillRect(0, h * 0.36, w * 0.72, h * 0.30);
+          const mx = cx - 40;
+          const my = h * 0.52;
+          drawBone(ctx, mx - 42, my, mx + 36, my, C.axial, 22);
+          const dig = Math.sin(t * Math.PI * 2) * 20;
+          drawBone(ctx, mx + 32, my, mx + 52 + dig, my + 12, C.stylo, 12);
+          // 泥土粒子向後飛散
+          ctx.fillStyle = '#78350F';
+          for (let i = 0; i < 12; i++) {
+            const px = mx - 30 - ((i * 23 + t * 180) % 190);
+            const py = my + 18 + Math.sin(i * 3) * 14;
+            ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+          }
+          drawLabelTag(ctx, mx + 48, my - 34, '外翻粗壯鏟狀前肢交替撥土（台灣鼴鼠）', '#0F172A');
+          return;
+        }
+
+        if (specId === 'chisel') {
+          ctx.fillStyle = '#78350F'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#FDE68A';
+          ctx.fillRect(0, h * 0.36, w * 0.65, h * 0.30);
+          const bx = w * 0.52;
+          const by = h * 0.52;
+          drawBone(ctx, bx - 52, by, bx + 20, by, C.axial, 20);
+          // 大門牙啃咬開合
+          const jaw = Math.abs(Math.sin(t * Math.PI * 4)) * 10;
+          ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.moveTo(bx + 22, by - 4); ctx.lineTo(bx + 42, by - 8 - jaw);
+          ctx.moveTo(bx + 22, by + 6); ctx.lineTo(bx + 42, by + 10 + jaw);
+          ctx.stroke();
+          drawLabelTag(ctx, bx + 10, by - 42, '門牙啃開硬土＋後腳踢出（台灣無原生竹鼠）', '#0F172A', 'center');
+          return;
+        }
+
+        if (specId === 'rolling') {
+          // 斜坡
+          ctx.fillStyle = '#CBD5E1';
+          ctx.beginPath();
+          ctx.moveTo(0, h * 0.25);
+          ctx.lineTo(w, h * 0.85);
+          ctx.lineTo(w, h);
+          ctx.lineTo(0, h);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(0, h * 0.25); ctx.lineTo(w, h * 0.85); ctx.stroke();
+
+          // 加速滾落
+          const accel = t * t;
+          const rx = 80 + accel * (w - 160);
+          const ry = h * 0.25 + (rx / w) * (h * 0.60) - 24;
+          ctx.save();
+          ctx.translate(rx, ry);
+          ctx.rotate(accel * Math.PI * 8);
+          ctx.fillStyle = '#475569';
+          ctx.strokeStyle = '#0F172A';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // 鱗片紋路
+          ctx.strokeStyle = '#CBD5E1';
+          for (let a = 0; a < 6; a++) {
+            const ang = (a / 6) * Math.PI * 2;
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ang) * 22, Math.sin(ang) * 22); ctx.stroke();
+          }
+          ctx.restore();
+          drawLabelTag(ctx, rx, ry - 38, '被動蜷縮滾動（重力加速）', '#0F172A', 'center');
+        }
+      }
+
+      // ------------------------------------------------------------------------
+      // 10. UI 初始化與事件綁定
+      // ------------------------------------------------------------------------
+      function renderP1Info() {
+        const m = POSTURE_MODELS.find((x) => x.id === appState.p1Species) || POSTURE_MODELS[0];
+        document.getElementById('p1StageTitle').textContent = `${m.name} — ${m.eng}`;
+
+        // 子切換（石虎/灰狼 或 黑熊 Walk/Pace）
+        const subWrap = document.getElementById('p1SubToggleWrap');
+        subWrap.innerHTML = '';
+        if (m.hasSub) {
+          ['cat','dog'].forEach((k) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `btn btn-sm btn-teal ${appState.p1Sub === k ? 'active' : ''}`;
+            b.textContent = k === 'cat' ? '貓科（石虎）' : '犬科（灰狼）';
+            b.onclick = () => { appState.p1Sub = k; renderP1Info(); };
+            subWrap.appendChild(b);
+          });
+        } else if (m.hasBearGait) {
+          ['walk','pace'].forEach((k) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `btn btn-sm btn-teal ${appState.p1BearGait === k ? 'active' : ''}`;
+            b.textContent = k === 'walk' ? 'Walk 行走' : 'Pace 溜步';
+            b.onclick = () => { appState.p1BearGait = k; renderP1Info(); };
+            subWrap.appendChild(b);
+          });
+        }
+
+        const r = m.ratios;
+        document.getElementById('p1InfoPanel').innerHTML = `
+          <div>
+            <h2>${m.name}</h2>
+            <div class="info-sub">${m.eng}</div>
+          </div>
+          <div class="kv-grid">
+            <div class="kv-box"><div class="kv-label">足部姿勢</div><div class="kv-val">${m.postureType}</div></div>
+            <div class="kv-box"><div class="kv-label">關鍵骨骼比例</div><div class="kv-val mono" style="font-size:0.78rem;">${r.femur}:${r.tibia}:${r.meta}:${r.phal}</div></div>
+          </div>
+          <div class="note-block"><strong>著地部位：</strong>${m.contact}</div>
+          <div class="note-block">${m.desc}</div>
+          <div class="note-block warn"><strong>學術修正備註：</strong>${m.note}</div>
+          <div>
+            <div style="font-size:0.74rem;font-weight:700;color:var(--text-muted);">股骨 : 脛骨 : 蹠骨 : 趾骨 相對比例條</div>
+            <div class="ratio-bar">
+              <div class="ratio-seg" style="width:${r.femur}%;background:var(--bone-stylo);">${r.femur}</div>
+              <div class="ratio-seg" style="width:${r.tibia}%;background:var(--bone-zeugo);">${r.tibia}</div>
+              <div class="ratio-seg" style="width:${r.meta}%;background:var(--bone-meta);">${r.meta}</div>
+              <div class="ratio-seg" style="width:${r.phal}%;background:var(--bone-acro);">${r.phal}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function initPostureTab() {
+        const strip = document.getElementById('p1SpeciesStrip');
+        const selA = document.getElementById('cmpSelectA');
+        const selB = document.getElementById('cmpSelectB');
+
+        POSTURE_MODELS.forEach((m) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `btn ${m.id === appState.p1Species ? 'active' : ''}`;
+          btn.dataset.id = m.id;
+          btn.textContent = m.shortName;
+          btn.onclick = () => {
+            appState.p1Species = m.id;
+            strip.querySelectorAll('.btn').forEach((x) => x.classList.toggle('active', x.dataset.id === m.id));
+            renderP1Info();
+          };
+          strip.appendChild(btn);
+
+          const optA = new Option(m.name, m.id);
+          const optB = new Option(m.name, m.id);
+          selA.add(optA); selB.add(optB);
+        });
+        selA.value = appState.cmpA;
+        selB.value = appState.cmpB;
+        selA.onchange = () => { appState.cmpA = selA.value; updateCompareMeta(); };
+        selB.onchange = () => { appState.cmpB = selB.value; updateCompareMeta(); };
+
+        // 模式切換
+        const setMode = (mode) => {
+          appState.p1Mode = mode;
+          document.getElementById('btnModeSingle').classList.toggle('active', mode === 'single');
+          document.getElementById('btnModeCompare').classList.toggle('active', mode === 'compare');
+          document.getElementById('p1SingleView').style.display = mode === 'single' ? 'grid' : 'none';
+          document.getElementById('p1SpeciesStrip').style.display = mode === 'single' ? 'flex' : 'none';
+          document.getElementById('p1CompareView').style.display = mode === 'compare' ? 'block' : 'none';
+          document.getElementById('compareScaleWrap').style.display = mode === 'compare' ? 'flex' : 'none';
+          if (mode === 'compare') updateCompareMeta();
+        };
+        document.getElementById('btnModeSingle').onclick = () => setMode('single');
+        document.getElementById('btnModeCompare').onclick = () => setMode('compare');
+
+        document.getElementById('btnScaleHip').onclick = () => {
+          appState.p1ScaleMode = 'hip';
+          document.getElementById('btnScaleHip').classList.add('active');
+          document.getElementById('btnScaleLen').classList.remove('active');
+        };
+        document.getElementById('btnScaleLen').onclick = () => {
+          appState.p1ScaleMode = 'len';
+          document.getElementById('btnScaleLen').classList.add('active');
+          document.getElementById('btnScaleHip').classList.remove('active');
+        };
+
+        // 播放與滑桿控制
+        document.getElementById('p1BtnPlay').onclick = (e) => {
+          appState.p1Playing = !appState.p1Playing;
+          e.target.textContent = appState.p1Playing ? '暫停' : '播放';
+        };
+        document.getElementById('p1BtnStep').onclick = () => {
+          appState.p1Playing = false;
+          document.getElementById('p1BtnPlay').textContent = '播放';
+          appState.p1Phase = (appState.p1Phase + 0.05) % 1;
+          document.getElementById('p1Phase').value = Math.round(appState.p1Phase * 100);
+          document.getElementById('p1PhaseVal').textContent = `${Math.round(appState.p1Phase * 100)}%`;
+        };
+        document.getElementById('p1Phase').oninput = (e) => {
+          appState.p1Playing = false;
+          document.getElementById('p1BtnPlay').textContent = '播放';
+          appState.p1Phase = Number(e.target.value) / 100;
+          document.getElementById('p1PhaseVal').textContent = `${e.target.value}%`;
+        };
+        document.getElementById('p1Speed').oninput = (e) => {
+          appState.p1Speed = Number(e.target.value);
+          document.getElementById('p1SpeedVal').textContent = `${appState.p1Speed.toFixed(1)}x`;
+        };
+
+        // 疊加選項
+        ['chkHomology','chkLabels','chkGRF','chkCoM','chkBody'].forEach((id) => {
+          const map = { chkHomology:'homology', chkLabels:'labels', chkGRF:'grf', chkCoM:'com', chkBody:'body' };
+          document.getElementById(id).onchange = (e) => { appState.overlays[map[id]] = e.target.checked; };
+        });
+
+        // 對照控制
+        document.getElementById('cmpBtnPlay').onclick = (e) => {
+          appState.cmpPlaying = !appState.cmpPlaying;
+          e.target.textContent = appState.cmpPlaying ? '暫停' : '播放';
+        };
+        document.getElementById('cmpBtnStep').onclick = () => {
+          appState.cmpPlaying = false;
+          document.getElementById('cmpBtnPlay').textContent = '播放';
+          appState.cmpPhase = (appState.cmpPhase + 0.05) % 1;
+          document.getElementById('cmpPhase').value = Math.round(appState.cmpPhase * 100);
+          document.getElementById('cmpPhaseVal').textContent = `${Math.round(appState.cmpPhase * 100)}%`;
+        };
+        document.getElementById('cmpPhase').oninput = (e) => {
+          appState.cmpPlaying = false;
+          document.getElementById('cmpBtnPlay').textContent = '播放';
+          appState.cmpPhase = Number(e.target.value) / 100;
+          document.getElementById('cmpPhaseVal').textContent = `${e.target.value}%`;
+        };
+        document.getElementById('cmpSpeed').oninput = (e) => {
+          appState.cmpSpeed = Number(e.target.value);
+          document.getElementById('cmpSpeedVal').textContent = `${appState.cmpSpeed.toFixed(1)}x`;
+        };
+
+        renderP1Info();
+      }
+
+      function updateCompareMeta() {
+        const a = POSTURE_MODELS.find((m) => m.id === appState.cmpA);
+        const b = POSTURE_MODELS.find((m) => m.id === appState.cmpB);
+        document.getElementById('cmpMetaA').innerHTML = `<strong>${a.postureType}</strong>｜${a.bodyRatioText}`;
+        document.getElementById('cmpMetaB').innerHTML = `<strong>${b.postureType}</strong>｜${b.bodyRatioText}`;
+      }
+
+      function renderGaitHeader() {
+        const g = getActiveGaitConfig();
+        document.getElementById('gaitTitle').textContent = g.name;
+        document.getElementById('gmBeats').textContent = g.beats;
+        document.getElementById('gmSym').textContent = g.sym;
+        document.getElementById('gmDuty').textContent = `${Math.round(g.duty * 100)}%`;
+        document.getElementById('gmAvgFeet').textContent = (g.duty * 4).toFixed(2);
+        document.getElementById('gmFlight').textContent = g.flightType;
+        document.getElementById('gaitNoteBar').textContent = g.note;
+
+        const base = GAIT_DEFS.find((x) => x.id === appState.gaitId);
+        const sw = document.getElementById('gaitSubWrap');
+        sw.innerHTML = '';
+        if (base.hasSub) {
+          Object.entries(base.subDefs).forEach(([k, v]) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `btn btn-sm btn-teal ${appState.gaitSub === k ? 'active' : ''}`;
+            b.textContent = v.label;
+            b.onclick = () => { appState.gaitSub = k; appState.trackHistory = []; renderGaitHeader(); };
+            sw.appendChild(b);
+          });
+        }
+      }
+
+      function initGaitTab() {
+        const strip = document.getElementById('gaitSelectorStrip');
+        GAIT_DEFS.forEach((g) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `btn ${g.id === appState.gaitId ? 'active' : ''}`;
+          btn.dataset.id = g.id;
+          btn.textContent = g.name;
+          btn.onclick = () => {
+            appState.gaitId = g.id;
+            if (g.id === 'amble') appState.gaitSub = 'rack';
+            if (g.id === 'gallop') appState.gaitSub = 'rotary';
+            appState.trackHistory = [];
+            strip.querySelectorAll('.btn').forEach((x) => x.classList.toggle('active', x.dataset.id === g.id));
+            renderGaitHeader();
+          };
+          strip.appendChild(btn);
+        });
+
+        document.getElementById('chkSpineCmp').onchange = (e) => {
+          appState.spineCmp = e.target.checked;
+          document.getElementById('spineCmpCard').style.display = appState.spineCmp ? 'block' : 'none';
+        };
+        document.getElementById('gaitBtnPlay').onclick = (e) => {
+          appState.gaitPlaying = !appState.gaitPlaying;
+          e.target.textContent = appState.gaitPlaying ? '暫停' : '播放';
+        };
+        document.getElementById('gaitBtnStep').onclick = () => {
+          appState.gaitPlaying = false;
+          document.getElementById('gaitBtnPlay').textContent = '播放';
+          appState.gaitPhase = (appState.gaitPhase + 0.05) % 1;
+          document.getElementById('gaitPhase').value = Math.round(appState.gaitPhase * 100);
+          document.getElementById('gaitPhaseVal').textContent = `${Math.round(appState.gaitPhase * 100)}%`;
+        };
+        document.getElementById('gaitPhase').oninput = (e) => {
+          appState.gaitPlaying = false;
+          document.getElementById('gaitBtnPlay').textContent = '播放';
+          appState.gaitPhase = Number(e.target.value) / 100;
+          document.getElementById('gaitPhaseVal').textContent = `${e.target.value}%`;
+        };
+        document.getElementById('gaitSpeed').oninput = (e) => {
+          appState.gaitSpeed = Number(e.target.value);
+          document.getElementById('gaitSpeedVal').textContent = `${appState.gaitSpeed.toFixed(1)}x`;
+        };
+        renderGaitHeader();
+      }
+
+      function renderSpecInfo() {
+        const s = SPECIAL_MODES.find((x) => x.id === appState.specId) || SPECIAL_MODES[0];
+        document.getElementById('specTitle').textContent = `${s.name}（${s.eng}）`;
+        document.getElementById('specDescPanel').innerHTML = `<strong>生物力學說明：</strong>${s.desc}`;
+        const sw = document.getElementById('specSubWrap');
+        sw.innerHTML = '';
+        if (s.hasSub) {
+          [{ k: 'hop', l: '高速雙足彈跳' }, { k: 'pentapedal', l: '低速五足步態 (Pentapedal)' }].forEach((o) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `btn btn-sm btn-teal ${appState.specSub === o.k ? 'active' : ''}`;
+            b.textContent = o.l;
+            b.onclick = () => { appState.specSub = o.k; renderSpecInfo(); };
+            sw.appendChild(b);
+          });
+        }
+      }
+
+      function initSpecialTab() {
+        const list = document.getElementById('specList');
+        let lastGrp = '';
+        SPECIAL_MODES.forEach((s) => {
+          if (s.group !== lastGrp) {
+            const gl = document.createElement('div');
+            gl.className = 'spec-group-label';
+            gl.textContent = s.group;
+            list.appendChild(gl);
+            lastGrp = s.group;
+          }
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `spec-item-btn ${s.id === appState.specId ? 'active' : ''}`;
+          btn.dataset.id = s.id;
+          btn.innerHTML = `<span class="st">${s.name}</span><span class="ss">${s.eng}</span>`;
+          btn.onclick = () => {
+            appState.specId = s.id;
+            list.querySelectorAll('.spec-item-btn').forEach((x) => x.classList.toggle('active', x.dataset.id === s.id));
+            renderSpecInfo();
+          };
+          list.appendChild(btn);
+        });
+
+        document.getElementById('specBtnPlay').onclick = (e) => {
+          appState.specPlaying = !appState.specPlaying;
+          e.target.textContent = appState.specPlaying ? '暫停' : '播放';
+        };
+        document.getElementById('specBtnStep').onclick = () => {
+          appState.specPlaying = false;
+          document.getElementById('specBtnPlay').textContent = '播放';
+          appState.specPhase = (appState.specPhase + 0.05) % 1;
+          document.getElementById('specPhase').value = Math.round(appState.specPhase * 100);
+          document.getElementById('specPhaseVal').textContent = `${Math.round(appState.specPhase * 100)}%`;
+        };
+        document.getElementById('specPhase').oninput = (e) => {
+          appState.specPlaying = false;
+          document.getElementById('specBtnPlay').textContent = '播放';
+          appState.specPhase = Number(e.target.value) / 100;
+          document.getElementById('specPhaseVal').textContent = `${e.target.value}%`;
+        };
+        document.getElementById('specSpeed').oninput = (e) => {
+          appState.specSpeed = Number(e.target.value);
+          document.getElementById('specSpeedVal').textContent = `${appState.specSpeed.toFixed(1)}x`;
+        };
+        renderSpecInfo();
+      }
+
+      function switchTab(tabId) {
+        appState.activeTab = tabId;
+        document.querySelectorAll('.nav-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabId}`));
+      }
+
+      function renderTaiwanTable() {
+        const tbody = document.getElementById('twTableBody');
+        const q = appState.twQuery.trim().toLowerCase();
+        const rows = TAIWAN_SPECIES.filter((s) => {
+          const matchTag = appState.twFilter === 'ALL' || s.tags.includes(appState.twFilter);
+          const matchQ = !q || s.cn.toLowerCase().includes(q) || s.sci.toLowerCase().includes(q) || s.note.toLowerCase().includes(q);
+          return matchTag && matchQ;
+        });
+
+        tbody.innerHTML = '';
+        rows.forEach((s) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>${s.cn}</strong></td>
+            <td style="font-style:italic;color:var(--text-muted);">${s.sci}</td>
+            <td><span class="tag-pill">${s.posture}</span></td>
+            <td>${s.gait}</td>
+            <td>${s.eco}</td>
+            <td style="max-width:290px;">${s.note}</td>
+            <td><button type="button" class="btn btn-sm btn-primary">跳轉模擬</button></td>
+          `;
+          tr.querySelector('button').onclick = () => {
+            if (s.jump.tab === 'posture') {
+              appState.p1Species = s.jump.id;
+              if (s.jump.sub) appState.p1Sub = s.jump.sub;
+              document.querySelectorAll('#p1SpeciesStrip .btn').forEach((x) => x.classList.toggle('active', x.dataset.id === s.jump.id));
+              renderP1Info();
+              switchTab('posture');
+            } else if (s.jump.tab === 'gait') {
+              appState.gaitId = s.jump.id;
+              if (s.jump.sub) appState.gaitSub = s.jump.sub;
+              document.querySelectorAll('#gaitSelectorStrip .btn').forEach((x) => x.classList.toggle('active', x.dataset.id === s.jump.id));
+              renderGaitHeader();
+              switchTab('gait');
+            } else if (s.jump.tab === 'special') {
+              appState.specId = s.jump.id;
+              document.querySelectorAll('#specList .spec-item-btn').forEach((x) => x.classList.toggle('active', x.dataset.id === s.jump.id));
+              renderSpecInfo();
+              switchTab('special');
+            }
+          };
+          tbody.appendChild(tr);
+        });
+      }
+
+      function initTaiwanTab() {
+        const filters = ['ALL','姿勢特化','步態代表','樹棲','穴居','防禦'];
+        const fc = document.getElementById('twFilterChips');
+        filters.forEach((f) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `btn btn-sm ${f === 'ALL' ? 'active' : ''}`;
+          b.textContent = f === 'ALL' ? '全部' : f;
+          b.onclick = () => {
+            appState.twFilter = f;
+            fc.querySelectorAll('.btn').forEach((x) => x.classList.toggle('active', x.textContent === (f === 'ALL' ? '全部' : f)));
+            renderTaiwanTable();
+          };
+          fc.appendChild(b);
+        });
+        document.getElementById('twSearch').oninput = (e) => {
+          appState.twQuery = e.target.value;
+          renderTaiwanTable();
+        };
+        renderTaiwanTable();
+
+        // 肢骨比例量化總表
+        const rc = document.getElementById('limbRatioChart');
+        rc.innerHTML = LIMB_RATIOS_ALL.map((item) => `
+          <div class="ratio-chart-row">
+            <div style="font-weight:700;text-align:right;">${item.name}</div>
+            <div class="ratio-bar" style="margin-top:0;height:20px;">
+              <div class="ratio-seg" style="width:${item.f}%;background:var(--bone-stylo);">${item.f}%</div>
+              <div class="ratio-seg" style="width:${item.t}%;background:var(--bone-zeugo);">${item.t}%</div>
+              <div class="ratio-seg" style="width:${item.m}%;background:var(--bone-meta);">${item.m}%</div>
+              <div class="ratio-seg" style="width:${item.p}%;background:var(--bone-acro);">${item.p}%</div>
+            </div>
+            <div class="mono" style="font-size:0.74rem;color:var(--text-muted);">${item.f} : ${item.t} : ${item.m} : ${item.p}</div>
+          </div>
+        `).join('');
+
+        // 迷思與學術修正卡片
+        document.getElementById('mythsGrid').innerHTML = MYTHS_LIST.map((m) => `
+          <div class="myth-card"><h4>${m.title}</h4><p style="color:var(--text-secondary);">${m.body}</p></div>
+        `).join('');
+      }
+
+      // ------------------------------------------------------------------------
+      // 11. 主動畫迴圈（只繪製當前活躍分頁，省電順暢）
+      // ------------------------------------------------------------------------
+      let lastTime = 0;
+      function loop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.05, (ts - lastTime) / 1000);
+        lastTime = ts;
+
+        if (appState.activeTab === 'posture') {
+          if (appState.p1Mode === 'single') {
+            if (appState.p1Playing) {
+              appState.p1Phase = (appState.p1Phase + dt * 0.45 * appState.p1Speed) % 1;
+              document.getElementById('p1Phase').value = Math.round(appState.p1Phase * 100);
+              document.getElementById('p1PhaseVal').textContent = `${Math.round(appState.p1Phase * 100)}%`;
+            }
+            const f = fitCanvas(document.getElementById('p1Canvas'), document.getElementById('p1CanvasWrap'));
+            if (f.ctx) drawPostureScene(f.ctx, f.w, f.h, appState.p1Species, appState.p1Phase, appState.overlays);
+          } else {
+            if (appState.cmpPlaying) {
+              appState.cmpPhase = (appState.cmpPhase + dt * 0.45 * appState.cmpSpeed) % 1;
+              document.getElementById('cmpPhase').value = Math.round(appState.cmpPhase * 100);
+              document.getElementById('cmpPhaseVal').textContent = `${Math.round(appState.cmpPhase * 100)}%`;
+            }
+            const fA = fitCanvas(document.getElementById('cmpCanvasA'), document.getElementById('cmpWrapA'));
+            const fB = fitCanvas(document.getElementById('cmpCanvasB'), document.getElementById('cmpWrapB'));
+            const cmpOpts = {
+              homology: true, labels: true, grf: true, com: true, body: true,
+              fixedHip: appState.p1ScaleMode === 'hip' ? Math.min(fA.h, fB.h) * 0.38 : null
+            };
+            if (fA.ctx) drawPostureScene(fA.ctx, fA.w, fA.h, appState.cmpA, appState.cmpPhase, cmpOpts);
+            if (fB.ctx) drawPostureScene(fB.ctx, fB.w, fB.h, appState.cmpB, appState.cmpPhase, cmpOpts);
+          }
+        } else if (appState.activeTab === 'gait') {
+          if (appState.gaitPlaying) {
+            appState.gaitPhase = (appState.gaitPhase + dt * 0.55 * appState.gaitSpeed) % 1;
+            document.getElementById('gaitPhase').value = Math.round(appState.gaitPhase * 100);
+            document.getElementById('gaitPhaseVal').textContent = `${Math.round(appState.gaitPhase * 100)}%`;
+          }
+          const g = getActiveGaitConfig();
+          const fg = fitCanvas(document.getElementById('gaitCanvas'), document.getElementById('gaitCanvasWrap'));
+          if (fg.ctx) drawGaitScene(fg.ctx, fg.w, fg.h, g, appState.gaitPhase);
+
+          const ft = fitCanvas(document.getElementById('trackCanvas'), document.getElementById('trackCanvasWrap'));
+          if (ft.ctx) drawFootfallTrack(ft.ctx, ft.w, ft.h);
+
+          const fh = fitCanvas(document.getElementById('hildeCanvas'), document.getElementById('hildeCanvasWrap'));
+          if (fh.ctx) drawHildebrand(fh.ctx, fh.w, fh.h, g, appState.gaitPhase);
+
+          if (appState.spineCmp) {
+            const fs = fitCanvas(document.getElementById('spineCanvas'), document.getElementById('spineCanvasWrap'));
+            if (fs.ctx) drawSpineCompare(fs.ctx, fs.w, fs.h, appState.gaitPhase);
+          }
+        } else if (appState.activeTab === 'special') {
+          if (appState.specPlaying) {
+            appState.specPhase = (appState.specPhase + dt * 0.42 * appState.specSpeed) % 1;
+            document.getElementById('specPhase').value = Math.round(appState.specPhase * 100);
+            document.getElementById('specPhaseVal').textContent = `${Math.round(appState.specPhase * 100)}%`;
+          }
+          const fs = fitCanvas(document.getElementById('specCanvas'), document.getElementById('specCanvasWrap'));
+          if (fs.ctx) drawSpecialScene(fs.ctx, fs.w, fs.h, appState.specId, appState.specPhase);
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      // 啟動初始化
+      window.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.nav-tab').forEach((b) => {
+          b.addEventListener('click', () => switchTab(b.dataset.tab));
+        });
+        initPostureTab();
+        initGaitTab();
+        initSpecialTab();
+        initTaiwanTab();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
